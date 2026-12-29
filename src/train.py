@@ -18,7 +18,7 @@ import structlog
 
 from bbi.agents.agent import BoundingBoxPlanningAgent
 from bbi.logging.jsonl_logger import JSONLLogger
-from bbi.models import ModelBase
+from bbi.models import ModelBase, PerfectModel
 from bbi.utils import EpisodeMetrics, TrainingConfig
 from bbi.utils.mlflow_utils import setup_mlflow
 from bbi.utils.model_registry import load_model
@@ -51,11 +51,18 @@ def run_episode(
     obs, _ = env.reset(seed=episode_seed)
 
     epsilon = 1.0 if training else 0.0
-    prev_status = None
 
     for step in range(config.n_steps):
         action = agent.act(obs, epsilon)
         next_obs, reward, terminated, truncated, _ = env.step(action)
+
+        # The status in obs is the previous status of next_obs. Observations have an offset, so
+        # take the intensity from the discrete state.
+        prev_status = (
+            config.status_intensities[agent._round_obs(obs)[1]]
+            if isinstance(model, PerfectModel)
+            else None
+        )
 
         td_error = (
             agent.update(
