@@ -43,6 +43,8 @@ class SamplingModel(ModelBase):
             show_status_ind=show_status_ind,
             show_prev_status_ind=show_prev_status_ind,
         )
+        # Value of every light on entry while predict computes bounds. None samples the lights.
+        self._entry_light: Optional[int] = None
 
     def reset(
         self,
@@ -111,6 +113,8 @@ class SamplingModel(ModelBase):
 
         if int(next_position) == self.env_length - 1:
             if int(position) == self.env_length - 2:
+                if self._entry_light is not None:
+                    return np.full(self.num_prize_indicators, self._entry_light)
                 return self._np_random.choice(
                     [0, 1], size=self.num_prize_indicators, p=[2 / 3, 1 / 3]
                 )
@@ -128,7 +132,7 @@ class SamplingModel(ModelBase):
         action_bb: Tuple[int, int] | None = None,
         **kwargs,
     ) -> Prediction:
-        """Predict the next state and reward given an observation and action, and also compute lower and upper bounds by using the minimum and maximum status intensities, respectively.
+        """Predict the next state and reward given an observation and action, and also compute lower and upper bounds by using the minimum and maximum status intensities, respectively, and all lights off or on when entering the prize location.
 
         This method sets the environment’s state based on the observation,
         calls step() to simulate the transition, then repeats the process with the
@@ -203,7 +207,10 @@ class SamplingModel(ModelBase):
                         prize_indicators=prize,
                     )
 
+                    # The status and the lights are independent draws, so their joint minimum
+                    # and maximum give the extrema of every coordinate.
                     self._compute_next_status = lambda *args, **kwargs: 0
+                    self._entry_light = 0
                     lower_obs, lower_reward, _, _, _ = self.step(a)
 
                     state_candidates.append(tuple(np.hstack(list(lower_obs.values()))))
@@ -216,10 +223,13 @@ class SamplingModel(ModelBase):
                     )
 
                     self._compute_next_status = lambda *args, **kwargs: 10
+                    self._entry_light = 1
                     upper_obs, upper_reward, _, _, _ = self.step(a)
 
                     state_candidates.append(tuple(np.hstack(list(upper_obs.values()))))
                     reward_candidates.append(upper_reward)
+
+            self._entry_light = None
 
             lower_reward = np.min(reward_candidates)
             upper_reward = np.max(reward_candidates)
