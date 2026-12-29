@@ -211,3 +211,25 @@ def test_unselective_planning_has_uniform_weights(tau, combined):
 
     [(used_weights, _)] = combined
     np.testing.assert_allclose(used_weights, [1 / 3] * 3)
+
+
+# Examples F3 and F4 of docs/review.md, then equality at the lower value.
+@pytest.mark.parametrize(
+    "rows, low, high, actions",
+    [
+        ([[0, 2], [2, 0]], 0, 2, [0, 1]),  # The min over states of the max over actions is 2.
+        ([[0, 1], [2, 1.5], [1, 3]], 1, 3, [0, 1]),  # Left is greedy only in the middle state.
+        ([[0, 1], [1, 2]], 1, 2, [0, 1]),  # The upper value of left equals the lower value.
+        ([[0, 1], [0.99, 2]], 1, 2, [1]),  # The upper value of left is below it.
+    ],
+)
+def test_value_bounds_and_greedy_actions_of_a_box(rows, low, high, actions):
+    agent = BoundingBoxPlanningAgent(SHAPE, 2, 0.1, 0.9, 1.0, horizon=2, seed=0)
+    agent.Q[...] = 100.0  # The states outside the box must not count.
+    last = 2 + len(rows)
+    agent.Q[3 : last + 1, 0, 0, 0] = rows
+
+    q_low, q_up, action_bb = agent.q_bounding_box((3, 0, 0, 0), (last, 0, 0, 0))
+
+    assert (q_low, q_up) == (low, high)
+    assert sorted(action_bb) == actions

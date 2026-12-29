@@ -25,7 +25,7 @@ from bbi.models.expectation import ExpectationModel  # noqa: E402
 from bbi.models.model_base import ModelBase  # noqa: E402
 from bbi.models.perfect import PerfectModel  # noqa: E402
 from bbi.models.sampling import SamplingModel  # noqa: E402
-from bbi.utils import Prediction, q_utils  # noqa: E402
+from bbi.utils import Prediction  # noqa: E402
 
 SHAPE = (11, 3, 2, 2)  # position, status index, light 1, light 2
 
@@ -138,8 +138,6 @@ def value_bounds(rows):
     low, high, actions = agent.q_bounding_box((3, 0, 0, 0), (last, 0, 0, 0))
     print(f"q(s, left), q(s, right) = {rows}")
     print(f"code     lower {low}, upper {high}, actions {sorted(map(int, actions))}")
-    low, high, actions = q_utils.q_bounding_box(agent.Q, (3, 0, 0, 0), (last, 0, 0, 0))
-    print(f"q_utils  lower {low}, upper {high}, actions {sorted(map(int, actions))}")
     print("paper    lower {}, upper {}, actions {}".format(*paper_bounds(q)))
     setq = [f"setq {3 + i} 0 0 0 {a} {q[i, a]}" for i in range(len(q)) for a in (0, 1)]
     show_authors("", setq + [f"greedy 3 {last} 0 0 0 0 0 0"])
