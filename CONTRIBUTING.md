@@ -1,0 +1,75 @@
+# Contributing
+
+You need a GitHub account, Git and [uv](https://docs.astral.sh/uv/getting-started/installation/). You do not need a full training run.
+
+## Set up
+
+Fork the repository, then clone your fork:
+
+```bash
+git clone https://github.com/<your-account>/Bounding-Box-Inference.git
+cd Bounding-Box-Inference
+```
+
+Create the environment and install the locked packages:
+
+```bash
+uv venv --python 3.13
+uv sync --locked --extra dev
+```
+
+Python 3.10 to 3.13 work. Without the first command, uv can choose Python 3.14, and the locked NumPy has no prebuilt package for it.
+
+## Run the checks
+
+Run every command from the repository root.
+
+One configuration, trained for 2 episodes of 50 steps:
+
+```bash
+uv run --no-sync pytest "tests/test_training.py::test_configuration_trains[goright_bbi]"
+```
+
+Replace `goright_bbi` with the name of any file in [`configs/`](configs/), without `.gin`.
+
+The full test suite and Ruff:
+
+```bash
+uv run --no-sync pytest
+uv run --no-sync ruff check src tests docs
+```
+
+The first test run after an install can take more than a minute. The tests write their logs to temporary directories.
+
+`src/main.py` starts a full experiment: 100 seeds of 600 episodes on all CPU cores. A contribution does not need it.
+
+## Find your way
+
+| Path | Content |
+|---|---|
+| [`configs/`](configs/) | One Gin file for each experiment |
+| [`src/main.py`](src/main.py) | Command line |
+| [`src/train.py`](src/train.py) | Training loop, seeds and logs |
+| [`src/bbi/agents/agent.py`](src/bbi/agents/agent.py) | Agent: action choice, planning and Q-value update |
+| [`src/bbi/models/`](src/bbi/models/) | Expectation, sampling and perfect models of the environment |
+| [`src/bbi/utils/model_registry.py`](src/bbi/utils/model_registry.py) | Names of the models that a config can use |
+| [`tests/test_training.py`](tests/test_training.py) | Short training run of every file in `configs/`, including new ones |
+| [`tests/test_planning.py`](tests/test_planning.py) | Models and agent updates |
+
+The GoRight environment is in [its own repository](https://github.com/cruz-lucas/goright).
+
+## Review findings and test results
+
+[`docs/review.md`](docs/review.md) compares revision `a77f669` with the paper. It is a historical record, not the current status. Some findings are fixed: for example, the configurations that failed in F10 now train.
+
+For the current status, run the tests on your checkout. Passing tests show that the code runs and that the tested rules hold. They do not show that the results of the paper are reproduced.
+
+## Propose a change
+
+1. For a bug, open a [bug report](https://github.com/cruz-lucas/Bounding-Box-Inference/issues/new?template=bug_report.md). For a change in experiment behavior, open an issue before you write the code.
+2. Create a branch from `main`. Keep one purpose per pull request, without unrelated cleanup.
+3. For a bug fix, add a test that fails without the fix.
+4. Run the checks above. A documentation-only change does not need tests, but check its links.
+5. Open a pull request against `main` and fill in the template. Say if a run with the same config and seed can now give a different result.
+
+Remove private information, such as user names, file paths and tokens, from the logs you post.
