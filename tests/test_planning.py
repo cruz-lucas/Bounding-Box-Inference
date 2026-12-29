@@ -65,7 +65,7 @@ def test_unselective_planning_continues_from_the_predicted_observation():
         def predict(self, obs, action, **kwargs):
             return Prediction(obs=(obs[0] + 1, *obs[1:]), reward=-1.0)
 
-    agent = BoundingBoxPlanningAgent(SHAPE, 2, 1.0, 0.5, 1.0, horizon=2, seed=0)
+    agent = BoundingBoxPlanningAgent(SHAPE, 2, 1.0, 0.5, 1.0, horizon=3, seed=0)
     agent.Q[4, 0, 0, 0] = 8.0
 
     agent.update(observation((1, 0, 0, 0)), 1, observation((2, 0, 0, 0)), -1.0, Right())
@@ -76,7 +76,7 @@ def test_unselective_planning_continues_from_the_predicted_observation():
 
 def test_q_learning_uses_only_the_real_target():
     agent = BoundingBoxPlanningAgent(
-        SHAPE, 2, 0.5, 0.9, 1.0, horizon=1, seed=0, uncertainty_type="none"
+        SHAPE, 2, 0.5, 0.9, 1.0, horizon=5, seed=0, uncertainty_type="none"
     )
     agent.Q[2, 0, 0, 0] = 10.0
 

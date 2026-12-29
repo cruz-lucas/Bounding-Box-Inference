@@ -87,18 +87,24 @@ def test_perfect_model_receives_the_previous_status():
     env = gym.make("GoRight-v0")
     model = PerfectModel(seed=0)
     model.reset()
-    agent = BoundingBoxPlanningAgent((11, 3, 2, 2), 2, 0.1, 0.9, 1.0, horizon=1, seed=0)
+    agent = BoundingBoxPlanningAgent((11, 3, 2, 2), 2, 0.1, 0.9, 1.0, horizon=5, seed=0)
     predict = model.predict
     received = []
+    states = []
 
-    def check(prev_status, **kwargs):
-        # The agent plans from the state that the environment is in.
-        assert prev_status == env.unwrapped.state.previous_status_indicator
+    def check(obs, prev_status, **kwargs):
+        if len(received) % 4 == 0:
+            # The agent plans from the state that the environment is in.
+            assert prev_status == env.unwrapped.state.previous_status_indicator
+        else:
+            # The preceding simulated step started in states[-1].
+            assert prev_status == [0, 5, 10][states[-1][1]]
         received.append(prev_status)
-        return predict(prev_status=prev_status, **kwargs)
+        states.append(obs)
+        return predict(obs=obs, prev_status=prev_status, **kwargs)
 
     model.predict = check
     train.run_episode(env, agent, model, TrainingConfig(seed=0, n_steps=50), episode_seed=0)
 
-    assert len(received) == 50
+    assert len(received) == 50 * 4
     assert set(received) == {0, 5, 10}

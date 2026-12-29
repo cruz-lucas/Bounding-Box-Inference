@@ -32,9 +32,9 @@ class BoundingBoxPlanningAgent:
 
     This agent uses tabular Q-learning augmented with model-based value expansion.
     In each update, it first computes a 1–step TD target from the real transition.
-    Then, for additional planning steps (up to a given horizon), it queries a predictive
-    model that returns not only an expected next state and reward but also lower and upper
-    bounds for both. For each rollout step, the agent computes a target using the expected
+    The real transition counts as horizon 1, so horizon H adds H - 1 planning steps. Each one
+    queries a predictive model that returns not only an expected next state and reward but also
+    lower and upper bounds for both. For each rollout step, the agent computes a target using the expected
     prediction and also derives an uncertainty measure (the difference between the upper and
     lower targets). These targets are then weighted via a softmin function over uncertainties
     and combined to update Q-values.
@@ -60,7 +60,7 @@ class BoundingBoxPlanningAgent:
             step_size (float): Learning rate for Q–updates.
             discount_rate (float): Discount factor (gamma).
             epsilon (float): Epsilon for epsilon–greedy exploration.
-            horizon (int): Maximum planning horizon H.
+            horizon (int): Maximum planning horizon H, the number of targets: 1 real and H - 1 simulated.
             initial_value (float, optional): Value to initialize the q-values. Defaults to 0.0.
             seed (Optional[int], optional): Optional random seed. Defaults to None.
             uncertainty_type (str, optional): Uncertainty estimation method. Defaults to "unselective".
@@ -132,7 +132,7 @@ class BoundingBoxPlanningAgent:
           3. Combine the targets from all steps using a softmin weighting over uncertainties.
           4. Update Q(s, a) with a gradient step toward the weighted target.
 
-        With uncertainty_type "none" there is no planning: only the target of step 1 is used (Q-learning).
+        With H = 1 or uncertainty_type "none" there is no planning: only the target of step 1 is used (Q-learning).
 
         Args:
             obs: Current observation (a dict with keys "position", "status_indicator", and "prize_indicators").
@@ -181,7 +181,7 @@ class BoundingBoxPlanningAgent:
             # Wait for user input to continue
             input(f"[Planning Step {0}] Press Enter to continue...")
 
-        planning_steps = 0 if self.uncertainty_type == "none" else self.horizon
+        planning_steps = 0 if self.uncertainty_type == "none" else self.horizon - 1
         for h in range(1, planning_steps + 1):
             if self.uncertainty_type == "bbi":
                 prediction = model.predict(
