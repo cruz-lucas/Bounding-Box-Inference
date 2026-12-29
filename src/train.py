@@ -166,7 +166,7 @@ def train_single_seed(config: TrainingConfig) -> None:
 
         model = load_model(
             config.model_type,
-            num_prize_indicators=len(config.obs_shape[2:]),
+            num_prize_indicators=env.unwrapped.num_prize_indicators,
             env_length=config.obs_shape[0],
             status_intensities=config.status_intensities,
             seed=int(rng.integers(low=0, high=int(1e10))),
