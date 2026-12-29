@@ -127,6 +127,26 @@ export AUTHORS_BIN="$A/authors"
 
 Then run `uv run --no-sync python docs/review_examples/examples.py <ID>`. Without `AUTHORS_BIN` only this repository's side runs.
 
+### Historical outputs and current code
+
+The outputs below are historical. They come from the scripts at `eab06df`, with the code of `a77f669`. To reproduce them, run that revision from a second worktree, with the environment of this checkout:
+
+```bash
+git worktree add --detach ../bbi-review eab06df
+uv run --no-sync python ../bbi-review/docs/review_examples/examples.py <ID>
+```
+
+The script imports the code of its own revision. Run the shell commands of F21 and F25 inside `../bbi-review`. The same `AUTHORS_BIN` works for both revisions.
+
+`uv run --no-sync python docs/review_examples/examples.py <ID>` checks the current code, so its output can differ from this file:
+
+- **F1 to F7, F10, F14 to F16 and F18** check the current agent, models and configurations. F18 needs `AUTHORS_BIN` and says when it skips the comparison.
+- **F20** compares the current agent with a reference version of the rules of F3, F4 and F5. Both use 5 targets and the same rules, so their returns must be equal.
+- **F8, F9, F12 and F13** show defects that are now fixed. Use them only at `eab06df`. On the current code, F12 starts two full training runs.
+- **F11, F17 and F19** test the environment and the authors' code, not the agent.
+
+`uv run --no-sync pytest tests/test_review_examples.py` checks F2, F5, F7, F18 and F20 without the authors' code.
+
 ### F1: number of targets
 
 Right is greedy everywhere and worth 0, and each step costs 1. The targets are -1, -1.9, -2.71 and so on. The code with `max_horizon=1` gives the paper's h = 2.
