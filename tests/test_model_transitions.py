@@ -1,7 +1,7 @@
 """Hand-coded models (section 3.3 of the paper) and their bounding box (3.7) against the environment."""
 
 from functools import lru_cache
-from itertools import product
+from itertools import combinations_with_replacement, product
 
 import numpy as np
 import pytest
@@ -177,16 +177,33 @@ def check_box(model, box, actions):
 def test_box_contains_every_next_state():
     # Follow every action set from every real state until no new box appears.
     model = make(ExpectationModel)
-    seen, frontier, checked = set(), [(state, state) for state in STATES], 0
+    action_sets = ((LEFT,), (RIGHT,), (LEFT, RIGHT))
+    seen, frontier, checked = set(), [(state, state) for state in STATES], set()
     while frontier:
         next_boxes = set()
-        for box, actions in product(frontier, ([LEFT], [RIGHT], [LEFT, RIGHT])):
+        for box, actions in product(frontier, action_sets):
             next_boxes.add(check_box(model, box, actions))
-            checked += 1
+            checked.add((box, actions))
         frontier = sorted(next_boxes - seen)
         seen |= next_boxes
-    # The first four steps are the 279 boxes of finding F15 in docs/review.md.
-    assert checked >= 279
+
+    # Expected: the 42 real states, and 73 predicted boxes that each have every status.
+    # The predicted boxes cover all 66 position ranges: both actions together widen a range by one
+    # on each side, and the walls clamp it. The lights are off before position 10, and off to on
+    # after an entry. From a real state at 10, RIGHT gives each of the 4 lights states, and both
+    # actions give off to each of them. So 9-10 has 4 boxes, 10-10 has 5, and the others have 1.
+    # Finding F15 in docs/review.md checked only the first four of the six steps, 279 pairs.
+    off, on = (0, 0), (1, 1)
+    lights = {
+        (9, 10): [(off, x) for x in LIGHTS],
+        (10, 10): [(off, on), *((x, x) for x in LIGHTS)],
+    }
+    expected = {(state, state) for state in STATES}
+    for low, high in combinations_with_replacement(range(11), 2):
+        for lower, upper in lights.get((low, high), [(off, on if high == 10 else off)]):
+            expected.add(((low, 0, *lower), (high, 2, *upper)))
+    assert len(checked) == 3 * (42 + 64 + 4 + 5) == 345
+    assert checked == set(product(expected, action_sets))
 
 
 def test_box_over_the_entry_keeps_the_lights_off_in_its_lower_bound():
