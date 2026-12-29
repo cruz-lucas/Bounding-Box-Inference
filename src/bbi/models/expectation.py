@@ -78,6 +78,11 @@ class ExpectationModel(ModelBase):
     def _compute_expected_next_prize_indicators(self, next_position: float) -> np.ndarray:
         """Compute next prize indicator vector from position.
 
+        predict() does not call this rule of section 3.3.1 of the paper. On entering the prize
+        location it gives 1/3 for each light, and predict() gives 0 because its status of 5 never
+        wins the prize. Both are the same table entry: _round_obs in the agent reads a light below
+        0.5 as off.
+
         Args:
             next_position (float): Agent's next location on grid.
 
