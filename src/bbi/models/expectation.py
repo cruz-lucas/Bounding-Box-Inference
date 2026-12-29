@@ -195,9 +195,9 @@ class ExpectationModel(ModelBase):
                 upper_reward=upper_reward)
 
         if "prev_status_indicator" in exp_obs:
-            exp_obs["prev_status_indicator"] = self.status_to_idx[exp_obs["prev_status_indicator"]]
+            exp_obs["prev_status_indicator"] = self.status_to_idx[exp_obs["prev_status_indicator"].item()]
         if "status_indicator" in exp_obs:
-            exp_obs["status_indicator"] = self.status_to_idx[exp_obs["status_indicator"]]
+            exp_obs["status_indicator"] = self.status_to_idx[exp_obs["status_indicator"].item()]
 
         return Prediction(obs=tuple(map(int, np.hstack(list(exp_obs.values())))), reward=exp_reward)
 
