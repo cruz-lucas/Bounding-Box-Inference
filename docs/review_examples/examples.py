@@ -2,6 +2,7 @@
 
     uv run --no-sync python docs/review_examples/examples.py F1
 
+They run the current code. docs/review.md says how to reproduce its historical outputs.
 Set AUTHORS_BIN to the program built from authors.cpp to also run the authors' code.
 """
 
@@ -28,6 +29,7 @@ from bbi.models.sampling import SamplingModel  # noqa: E402
 from bbi.utils import Prediction  # noqa: E402
 
 SHAPE = (11, 3, 2, 2)  # position, status index, light 1, light 2
+TARGETS = 5  # horizon of F18 and F20: the real target and 4 simulated ones
 
 
 def authors(lines):
@@ -55,9 +57,9 @@ def observation(state):
     }
 
 
-def make_agent(horizon, kind="bbi", seed=0):
+def make_agent(horizon, kind="bbi", seed=0, tau=1.0):
     """Agent with an empty Q-table."""
-    return BoundingBoxPlanningAgent(SHAPE, 2, 0.1, 0.9, 1.0, horizon, seed=seed, uncertainty_type=kind)
+    return BoundingBoxPlanningAgent(SHAPE, 2, 0.1, 0.9, 1.0, horizon, seed=seed, uncertainty_type=kind, tau=tau)
 
 
 def make_model(cls=ExpectationModel, **kwargs):
@@ -98,14 +100,14 @@ def f1():
 
 
 def f2():
-    """The temperature never reaches the weights."""
+    """Weights with the configured temperature, for one real and one simulated target."""
     import gin
 
     from bbi.utils import TrainingConfig
 
     gin.parse_config("TrainingConfig.tau = 0.001")
     config = TrainingConfig(seed=0)
-    agent = make_agent(1)
+    agent = make_agent(2, tau=config.tau)
     agent.Q[2, 0, 0, 0, 0] = 0.5  # left is greedy at position 2
     agent.Q[1, 0, 0, 0] = 1.0  # position 1 has value for one status only, so the box has a spread
     seen = update_and_record(agent, (3, 0, 0, 0), 0, 0.0, (2, 0, 0, 0), make_model())
@@ -154,9 +156,9 @@ def f4():
 
 
 def f5():
-    """First action set when the actions of the real next state tie."""
+    """First action set when the actions of the real next state tie, for one real and one simulated target."""
     for seed in (0, 1, 2, 3):
-        agent = make_agent(1, seed=seed)
+        agent = make_agent(2, seed=seed)
         agent.Q[3, :, 0, 0] = 1.0  # position 2 is a tie, position 3 has value
         seen = update_and_record(agent, (1, 0, 0, 0), 1, -1.0, (2, 0, 0, 0), make_model())
         print(f"code     seed {seed}: uncertainties = {seen['u'].round(3)}")
@@ -199,28 +201,10 @@ def real_states():
 
 
 def f7():
-    """Sampling model: the error, then its distribution once the signature is adapted."""
-    try:
-        make_model(SamplingModel).predict((9, 1, 0, 0), 1)
-    except TypeError as error:
-        print("code     ", error)
-
-    class Adapted(SamplingModel):
-        def _compute_next_prize_indicators(self, next_position, **_):
-            return super()._compute_next_prize_indicators(next_position)
-
-    model, n = make_model(Adapted), 20000
-    try:
-        model.predict((9, 1, 0, 0), 1)
-    except TypeError as error:
-        print("adapted  predict:", error)
-    counts, both = np.zeros(2), 0
-    for _ in range(n):
-        model.state.set_state(position=9, current_status_indicator=5, prize_indicators=np.array([0, 0]))
-        lights = model.step(1)[0]["prize_indicators"]
-        counts += lights
-        both += lights.all()
-    print(f"adapted  P(light on) = {(counts / n).round(3)}, P(both on) = {both / n:.3f}")
+    """Sampling model: how often each light is on when the agent enters the prize location."""
+    model, n = make_model(SamplingModel), 20000
+    lights = np.array([model.predict((9, 1, 0, 0), 1).obs[2:] for _ in range(n)])
+    print(f"code     P(light on) = {lights.mean(0).round(3)}, P(both on) = {lights.all(1).mean():.3f}")
     out = authors(["sample 9 0 0 5 1"] * n)
     if out:
         lights = np.array([line.split()[1:3] for line in out], dtype=float)
@@ -435,14 +419,14 @@ def f17():
         print("needs AUTHORS_BIN")
 
 
-def compare_updates(draw, variants):
-    """Run 400 random updates on random tables.
+def compare_updates(draw):
+    """Run 400 random updates of the current agent and of the authors' code on random tables.
 
-    Returns, per update: whether the real next state ties, and per variant whether the uncertainties are
-    equal to the authors', whether the new Q is equal, and whether an uncertainty is too small.
+    Returns, per update: whether the real next state ties, whether the uncertainties are equal, and whether
+    the new Q is equal.
     """
     model, rng = make_model(), np.random.default_rng(0)
-    states, tied, results = real_states(), [], {name: [] for name in variants}
+    states, rows = real_states(), []
     for _ in range(10):
         table = draw(rng)
         setq = [f"setq {p} {x} {y} {s * 5} {a} {table[p, s, x, y, a]}" for p, s, x, y, a in np.ndindex(*SHAPE, 2)]
@@ -454,41 +438,34 @@ def compare_updates(draw, variants):
         lines = list(setq)
         for s, a, r, n in cases:
             where = f"{s[0]} {s[2]} {s[3]} {s[1] * 5} {a}"
-            lines += [f"update 5 1 {where} {r} {n[0]} {n[2]} {n[3]} {n[1] * 5}", f"setq {where} {table[(*s, a)]}"]
+            lines += [f"update {TARGETS} 1 {where} {r} {n[0]} {n[2]} {n[3]} {n[1] * 5}", f"setq {where} {table[(*s, a)]}"]
         answers = [line.split() for line in authors(lines) if line.startswith("targets")]
         for case, words in zip(cases, answers, strict=True):
-            tied.append(table[case[3]][0] == table[case[3]][1])
             theirs = np.array(words[words.index("uncertainties") + 1 : words.index("q")], dtype=float)
-            for name, (cls, all_tied_actions) in variants.items():
-                agent = cls(SHAPE, 2, 0.1, 0.9, 1.0, 4, seed=0, uncertainty_type="bbi")
-                agent.Q = table.copy()
-                u = update_and_record(agent, *case, CachedModel(agent) if all_tied_actions else model)["u"]
-                same_q = abs(agent.Q[(*case[0], case[1])] - float(words[-1])) < 1e-3
-                results[name].append((np.allclose(u, theirs, atol=1e-3), same_q, (u < theirs - 1e-3).any()))
-    return np.array(tied), {name: np.array(rows) for name, rows in results.items()}
+            agent = make_agent(TARGETS)
+            agent.Q = table.copy()
+            u = update_and_record(agent, *case, model)["u"]
+            if not len(u) == len(theirs) == TARGETS:
+                raise ValueError(f"expected {TARGETS} targets, got {len(u)} and {len(theirs)} from the authors")
+            rows.append((
+                table[case[3]][0] == table[case[3]][1],
+                np.allclose(u, theirs, atol=1e-3),
+                abs(agent.Q[(*case[0], case[1])] - float(words[-1])) < 1e-3,
+            ))
+    return np.array(rows).T
 
 
 def f18():
-    """Full update against the authors' code, on tables without ties and with ties."""
+    """Full update of the current agent against the authors' code, on tables without ties and with ties."""
     if "AUTHORS_BIN" not in os.environ:
-        print("needs AUTHORS_BIN")
+        print("comparison skipped: set AUTHORS_BIN")
         return
-    tied, results = compare_updates(
-        lambda rng: rng.normal(size=(*SHAPE, 2)).round(3),
-        {"code": (BoundingBoxPlanningAgent, False), "paper bounds": (PaperAgent, False)},
-    )
-    print(f"without ties: {len(tied)} random updates, 5 targets each")
-    for name, rows in results.items():
-        equal, small = rows[:, :2].all(axis=1).sum(), rows[:, 2].sum()
-        print(f"{name}: equal to the authors in {equal}, uncertainty too small in {small}")
-    tied, results = compare_updates(
-        lambda rng: rng.integers(-1, 2, size=(*SHAPE, 2)).astype(float),
-        {"paper bounds": (PaperAgent, False), "paper bounds and F5": (PaperAgent, True)},
-    )
-    print(f"with ties: {len(tied)} random updates, the real next state ties in {tied.sum()}")
-    for name, rows in results.items():
-        parts = [f"{rows[group, 0].sum()} of {group.sum()}" for group in (tied, ~tied)]
-        print(f"{name}: same uncertainties in {parts[0]} with that tie, {parts[1]} without it")
+    _, same_u, same_q = compare_updates(lambda rng: rng.normal(size=(*SHAPE, 2)).round(3))
+    print(f"without ties: same uncertainties and new Q in {(same_u & same_q).sum()} of {len(same_u)} updates, {TARGETS} targets each")
+    # Each side breaks ties at random in the rollout of the targets, so only the uncertainties are comparable.
+    tied, same_u, _ = compare_updates(lambda rng: rng.integers(-1, 2, size=(*SHAPE, 2)).astype(float))
+    for label, group in (("ties", tied), ("does not tie", ~tied)):
+        print(f"with ties, real next state {label}: same uncertainties in {same_u[group].sum()} of {group.sum()} updates")
 
 
 def f19():
@@ -527,27 +504,15 @@ class CachedModel:
         return self.cache[key]
 
 
-def f20(variant=None, seed=None, episodes=250):
-    """Learning of the BBI agent: the code, and the code with the changes of F1, F3, F4 and F5."""
-    if variant is None:
-        runs = [
-            subprocess.Popen([sys.executable, __file__, "F20", v, str(s)], stdout=subprocess.PIPE, text=True)
-            for v in ("code", "authors' rules")
-            for s in range(3)
-        ]
-        print("mean greedy return in each block of 50 episodes")
-        for run in runs:
-            print(run.communicate()[0].strip())
-        return
+def learn(variant, seed, episodes):
+    """Train "current code" or "reference". Returns the agent and the greedy return after each episode."""
     from goright.env import GoRight
 
-    rng = np.random.default_rng(int(seed))
+    rng = np.random.default_rng(seed)
     settings = {"seed": int(rng.integers(2**30)), "uncertainty_type": "bbi"}
-    if variant == "code":
-        agent, model = BoundingBoxPlanningAgent(SHAPE, 2, 0.1, 0.9, 1.0, 5, **settings), CachedModel()
-    else:
-        agent = PaperAgent(SHAPE, 2, 0.1, 0.9, 1.0, 4, **settings)
-        model = CachedModel(agent)
+    cls = {"current code": BoundingBoxPlanningAgent, "reference": PaperAgent}[variant]
+    agent = cls(SHAPE, 2, 0.1, 0.9, 1.0, TARGETS, **settings)
+    model = CachedModel(agent if variant == "reference" else None)
     env, returns = GoRight(), []
     for _ in range(episodes):
         obs, _ = env.reset(seed=int(rng.integers(2**30)))
@@ -562,7 +527,26 @@ def f20(variant=None, seed=None, episodes=250):
             obs, reward, *_ = env.step(agent.act(obs, 0.0))
             total += 0.9**step * reward
         returns.append(total)
-    print(f"{variant:14} seed {seed}:", np.array(returns).reshape(-1, 50).mean(axis=1).round(2))
+    return agent, returns
+
+
+def f20(variant=None, seed=None, episodes=250):
+    """Learning of the BBI agent: the current code, and a reference with the rules of F3, F4 and F5 written here.
+
+    Both have the same number of targets and now implement the same rules, so the returns must be equal.
+    """
+    if variant is None:
+        runs = [
+            subprocess.Popen([sys.executable, __file__, "F20", v, str(s)], stdout=subprocess.PIPE, text=True)
+            for v in ("current code", "reference")
+            for s in range(3)
+        ]
+        print(f"mean greedy return in each block of 50 episodes, {TARGETS} targets and the same rules in both variants")
+        for run in runs:
+            print(run.communicate()[0].strip())
+        return
+    _, returns = learn(variant, int(seed), int(episodes))
+    print(f"{variant:12} seed {seed}:", np.array(returns).reshape(-1, 50).mean(axis=1).round(2))
 
 
 if __name__ == "__main__":
