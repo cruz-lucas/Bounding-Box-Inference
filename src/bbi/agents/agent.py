@@ -169,7 +169,11 @@ class BoundingBoxPlanningAgent:
         planning_action = self.act(s_prime, eps=0.0)
 
         state_bb = (pred_state, pred_state)
-        action_bb = [planning_action]
+        # The bounding box starts with every greedy action of the real next state, not only planning_action.
+        # The paper is unclear on ties: the sequence of section 3.7 starts with one action, but its rule for
+        # the action set gives every tied action. The authors use them all (src/rl/QLearner.cpp:555-556 of
+        # https://github.com/LACE-Lab/bounding-box).
+        _, _, action_bb = self.q_bounding_box(s_prime, s_prime)
 
         if self.debug:
             model.render_with_bbox(
