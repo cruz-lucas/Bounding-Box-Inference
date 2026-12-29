@@ -8,10 +8,12 @@ from pathlib import Path
 
 import gin
 import gymnasium as gym
+import numpy as np
 import pygame
 import pytest
 
 import train
+from bbi.agents import agent as agent_module
 from bbi.agents.agent import BoundingBoxPlanningAgent
 from bbi.models import PerfectModel
 from bbi.utils import TrainingConfig
@@ -56,6 +58,26 @@ def test_configuration_trains(name):
     for row in rows:
         assert math.isfinite(row["eval/total_reward"])
         assert math.isfinite(row["eval/discounted_return"])
+
+
+def test_configured_temperature_reaches_the_weights(monkeypatch):
+    gin.parse_config_file(str(ROOT / "configs" / "goright_bbi.gin"))
+    gin.parse_config("TrainingConfig.tau = 10.0")
+    config = TrainingConfig(seed=0, n_episodes=1, n_steps=50, run_group="temperature")
+    softmin = agent_module.softmin
+    updates = []
+
+    def record(uncertainties, *args, **kwargs):
+        updates.append((uncertainties, softmin(uncertainties, *args, **kwargs)))
+        return updates[-1][1]
+
+    monkeypatch.setattr(agent_module, "softmin", record)
+    train.train_single_seed(config)
+
+    assert any(uncertainties.max() > 0 for uncertainties, _ in updates)
+    for uncertainties, weights in updates:
+        expected = np.exp(-uncertainties / 10)
+        np.testing.assert_allclose(weights, expected / expected.sum())
 
 
 # With one worker, the successful seed runs in the process where the other one failed.

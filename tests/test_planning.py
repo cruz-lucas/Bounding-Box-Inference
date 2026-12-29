@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 from goright.env import GoRight
 
+from bbi.agents import agent as agent_module
 from bbi.agents.agent import BoundingBoxPlanningAgent
 from bbi.models import ExpectationModel, ModelBase, PerfectModel, SamplingModel
 from bbi.utils import Prediction
@@ -21,6 +22,35 @@ def observation(state):
         "status_indicator": np.array([STATUS[state[1]]]),
         "prize_indicators": np.array(state[2:]),
     }
+
+
+class Box(ModelBase):
+    """Moves right for -1. The box also covers staying in place for 0."""
+
+    def predict(self, obs, action, state_bb, **kwargs):
+        low, up = state_bb or (obs, obs)
+        return Prediction(
+            obs=(obs[0] + 1, *obs[1:]),
+            reward=-1.0,
+            lower_obs=low,
+            upper_obs=(up[0] + 1, *up[1:]),
+            lower_reward=-1.0,
+            upper_reward=0.0,
+        )
+
+
+@pytest.fixture
+def combined(monkeypatch):
+    """The weights and the targets that each update combines."""
+    calls = []
+    dot = np.dot
+
+    def record(weights, targets):
+        calls.append((weights, targets))
+        return dot(weights, targets)
+
+    monkeypatch.setattr(agent_module.np, "dot", record)
+    return calls
 
 
 def test_perfect_model_matches_the_environment():
@@ -84,3 +114,100 @@ def test_q_learning_uses_only_the_real_target():
     agent.update(observation((1, 0, 0, 0)), 1, observation((2, 0, 0, 0)), -1.0, ModelBase())
 
     assert agent.Q[1, 0, 0, 0, 1] == pytest.approx(0.5 * (-1 + 0.9 * 10))
+
+
+@pytest.mark.parametrize("uncertainty_type", ["unselective", "bbi"])
+def test_horizon_one_is_q_learning_without_predictions(uncertainty_type):
+    agent = BoundingBoxPlanningAgent(
+        SHAPE, 2, 0.5, 0.9, 1.0, horizon=1, seed=0, uncertainty_type=uncertainty_type
+    )
+    agent.Q[2, 0, 0, 0] = 10.0
+
+    # ModelBase.predict raises an error.
+    agent.update(observation((1, 0, 0, 0)), 1, observation((2, 0, 0, 0)), -1.0, ModelBase())
+
+    assert agent.Q[1, 0, 0, 0, 1] == pytest.approx(0.5 * (-1 + 0.9 * 10))
+
+
+# Example F1 of docs/review.md. The values for BBI are also those of the authors' code.
+@pytest.mark.parametrize("uncertainty_type", ["unselective", "bbi"])
+@pytest.mark.parametrize("horizon, value", [(1, -0.1), (2, -0.145), (5, -0.262882)])
+def test_horizon_counts_the_real_transition(uncertainty_type, horizon, value, combined):
+    agent = BoundingBoxPlanningAgent(
+        SHAPE, 2, 0.1, 0.9, 1.0, horizon=horizon, seed=0, uncertainty_type=uncertainty_type
+    )
+    agent.Q[..., 0] = -1.0  # Right is greedy everywhere and worth 0.
+    model = ExpectationModel(seed=0)
+    model.reset()
+    predict = model.predict
+    predictions = []
+
+    def count(**kwargs):
+        predictions.append(predict(**kwargs))
+        return predictions[-1]
+
+    model.predict = count
+    agent.update(observation((1, 0, 0, 0)), 1, observation((2, 0, 0, 0)), -1.0, model)
+
+    [(_, targets)] = combined
+    assert len(predictions) == horizon - 1
+    np.testing.assert_allclose(targets, [-1, -1.9, -2.71, -3.439, -4.0951][:horizon])
+    assert agent.Q[1, 0, 0, 0, 1] == pytest.approx(value)
+
+
+# The discount is 0.5 and the best values at positions 2, 3 and 4 are 4, 8 and 16.
+#   h  target                             lower target           upper target          uncertainty
+#   1  -1 + 4/2 = 1                                                                    0
+#   2  -1 - 1/2 + 8/4 = 0.5               -1.5 + 4/4 = -0.5      -1 + 8/4 = 1          1.5
+#   3  -1 - 1/2 - 1/4 + 16/8 = 0.25       -1.75 + 4/8 = -1.25    -1 + 16/8 = 1         2.25
+# The weights are 1, exp(-1.5) = 0.223130 and exp(-2.25) = 0.105399, divided by their sum.
+@pytest.mark.parametrize(
+    "horizon, weights, final_target",
+    [
+        (1, [1.0], 1.0),
+        (2, [0.817574, 0.182426], 0.908787),
+        (3, [0.752712, 0.167953, 0.079335], 0.856522),
+    ],
+)
+def test_bbi_update_by_hand(horizon, weights, final_target, combined):
+    agent = BoundingBoxPlanningAgent(
+        SHAPE, 2, 0.5, 0.5, 1.0, horizon=horizon, seed=0, uncertainty_type="bbi"
+    )
+    agent.Q[..., 0] = -1.0  # Right is greedy everywhere.
+    agent.Q[1:5, 0, 0, 0, 1] = [2.0, 4.0, 8.0, 16.0]
+
+    agent.update(observation((1, 0, 0, 0)), 1, observation((2, 0, 0, 0)), -1.0, Box())
+
+    [(used_weights, used_targets)] = combined
+    np.testing.assert_allclose(used_targets, [1.0, 0.5, 0.25][:horizon])
+    np.testing.assert_allclose(used_weights, weights, atol=1e-6)
+    assert agent.Q[1, 0, 0, 0, 1] == pytest.approx(2 + 0.5 * (final_target - 2), abs=1e-6)
+
+
+# Example F2 of docs/review.md, with uncertainties 0 and 0.81.
+# exp(-0.81) = 0.444858 and exp(-0.081) = 0.922194.
+@pytest.mark.parametrize("tau, weights", [(1.0, [0.6921, 0.3079]), (10.0, [0.5202, 0.4798])])
+def test_temperature_changes_the_bbi_weights(tau, weights, combined):
+    agent = BoundingBoxPlanningAgent(
+        SHAPE, 2, 0.1, 0.9, 1.0, horizon=2, seed=0, uncertainty_type="bbi", tau=tau
+    )
+    agent.Q[2, 0, 0, 0, 0] = 0.5  # Left is greedy at position 2.
+    agent.Q[1, 0, 0, 0] = 1.0  # Only one status has value at position 1, so the box has a spread.
+    model = ExpectationModel(seed=0)
+    model.reset()
+
+    agent.update(observation((3, 0, 0, 0)), 0, observation((2, 0, 0, 0)), 0.0, model)
+
+    [(used_weights, _)] = combined
+    np.testing.assert_allclose(used_weights, weights, atol=5e-5)
+
+
+@pytest.mark.parametrize("tau", [0.1, 1.0, 10.0])
+def test_unselective_planning_has_uniform_weights(tau, combined):
+    agent = BoundingBoxPlanningAgent(SHAPE, 2, 0.5, 0.5, 1.0, horizon=3, seed=0, tau=tau)
+    agent.Q[1:5, 0, 0, 0, 1] = [2.0, 4.0, 8.0, 16.0]
+
+    agent.update(observation((1, 0, 0, 0)), 1, observation((2, 0, 0, 0)), -1.0, Box())
+
+    [(used_weights, _)] = combined
+    np.testing.assert_allclose(used_weights, [1 / 3] * 3)
