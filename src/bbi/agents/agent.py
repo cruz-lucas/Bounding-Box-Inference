@@ -32,9 +32,9 @@ class BoundingBoxPlanningAgent:
 
     This agent uses tabular Q-learning augmented with model-based value expansion.
     In each update, it first computes a 1–step TD target from the real transition.
-    Then, for additional planning steps (up to a given horizon), it queries a predictive
-    model that returns not only an expected next state and reward but also lower and upper
-    bounds for both. For each rollout step, the agent computes a target using the expected
+    The real transition counts as horizon 1, so horizon H adds H - 1 planning steps. Each one
+    queries a predictive model that returns not only an expected next state and reward but also
+    lower and upper bounds for both. For each rollout step, the agent computes a target using the expected
     prediction and also derives an uncertainty measure (the difference between the upper and
     lower targets). These targets are then weighted via a softmin function over uncertainties
     and combined to update Q-values.
@@ -51,6 +51,7 @@ class BoundingBoxPlanningAgent:
         initial_value: float = 0.0,
         seed: Optional[int] = None,
         uncertainty_type: str = "unselective",
+        tau: float = 1.0,
     ) -> None:
         """Class for the learning agent.
 
@@ -60,10 +61,11 @@ class BoundingBoxPlanningAgent:
             step_size (float): Learning rate for Q–updates.
             discount_rate (float): Discount factor (gamma).
             epsilon (float): Epsilon for epsilon–greedy exploration.
-            horizon (int): Maximum planning horizon H.
+            horizon (int): Maximum planning horizon H, the number of targets: 1 real and H - 1 simulated.
             initial_value (float, optional): Value to initialize the q-values. Defaults to 0.0.
             seed (Optional[int], optional): Optional random seed. Defaults to None.
             uncertainty_type (str, optional): Uncertainty estimation method. Defaults to "unselective".
+            tau (float, optional): Temperature of the softmin over the uncertainties. Defaults to 1.0.
         """
         self.num_actions = num_actions
         self.epsilon = epsilon
@@ -71,6 +73,7 @@ class BoundingBoxPlanningAgent:
         self.discount_rate = discount_rate
         self.horizon = horizon
         self.uncertainty_type = uncertainty_type
+        self.tau = tau
         self.rng = np.random.default_rng(seed)
         self.debug = False
 
@@ -129,10 +132,10 @@ class BoundingBoxPlanningAgent:
                 - lower target:    r_lower + γ * (minₛ∈box maxₐ Q(s, a))
                 - upper target:    r_upper + γ * (maxₛ∈box maxₐ Q(s, a))
              c. Define the uncertainty as (upper target – lower target) and record the expected target.
-          3. Combine the targets from all steps using a softmin weighting over uncertainties.
+          3. Combine the targets from all steps using a softmin weighting over uncertainties, with temperature tau.
           4. Update Q(s, a) with a gradient step toward the weighted target.
 
-        With uncertainty_type "none" there is no planning: only the target of step 1 is used (Q-learning).
+        With H = 1 or uncertainty_type "none" there is no planning: only the target of step 1 is used (Q-learning).
 
         Args:
             obs: Current observation (a dict with keys "position", "status_indicator", and "prize_indicators").
@@ -181,7 +184,7 @@ class BoundingBoxPlanningAgent:
             # Wait for user input to continue
             input(f"[Planning Step {0}] Press Enter to continue...")
 
-        planning_steps = 0 if self.uncertainty_type == "none" else self.horizon
+        planning_steps = 0 if self.uncertainty_type == "none" else self.horizon - 1
         for h in range(1, planning_steps + 1):
             if self.uncertainty_type == "bbi":
                 prediction = model.predict(
@@ -282,7 +285,7 @@ class BoundingBoxPlanningAgent:
 
             planning_action = self.act(pred_state, eps=0.0)
 
-        weights = softmin(np.array(uncertainties))
+        weights = softmin(np.array(uncertainties), self.tau)
         final_target = np.dot(weights, np.array(targets))
 
         td_error = final_target - self.Q[s][action]

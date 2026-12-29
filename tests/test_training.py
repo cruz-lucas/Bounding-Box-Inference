@@ -8,10 +8,12 @@ from pathlib import Path
 
 import gin
 import gymnasium as gym
+import numpy as np
 import pygame
 import pytest
 
 import train
+from bbi.agents import agent as agent_module
 from bbi.agents.agent import BoundingBoxPlanningAgent
 from bbi.models import PerfectModel
 from bbi.utils import TrainingConfig
@@ -58,6 +60,26 @@ def test_configuration_trains(name):
         assert math.isfinite(row["eval/discounted_return"])
 
 
+def test_configured_temperature_reaches_the_weights(monkeypatch):
+    gin.parse_config_file(str(ROOT / "configs" / "goright_bbi.gin"))
+    gin.parse_config("TrainingConfig.tau = 10.0")
+    config = TrainingConfig(seed=0, n_episodes=1, n_steps=50, run_group="temperature")
+    softmin = agent_module.softmin
+    updates = []
+
+    def record(uncertainties, *args, **kwargs):
+        updates.append((uncertainties, softmin(uncertainties, *args, **kwargs)))
+        return updates[-1][1]
+
+    monkeypatch.setattr(agent_module, "softmin", record)
+    train.train_single_seed(config)
+
+    assert any(uncertainties.max() > 0 for uncertainties, _ in updates)
+    for uncertainties, weights in updates:
+        expected = np.exp(-uncertainties / 10)
+        np.testing.assert_allclose(weights, expected / expected.sum())
+
+
 # With one worker, the successful seed runs in the process where the other one failed.
 @pytest.mark.parametrize("max_workers", [1, 2])
 def test_command_fails_when_one_seed_fails(max_workers, tmp_path):
@@ -87,18 +109,24 @@ def test_perfect_model_receives_the_previous_status():
     env = gym.make("GoRight-v0")
     model = PerfectModel(seed=0)
     model.reset()
-    agent = BoundingBoxPlanningAgent((11, 3, 2, 2), 2, 0.1, 0.9, 1.0, horizon=1, seed=0)
+    agent = BoundingBoxPlanningAgent((11, 3, 2, 2), 2, 0.1, 0.9, 1.0, horizon=5, seed=0)
     predict = model.predict
     received = []
+    states = []
 
-    def check(prev_status, **kwargs):
-        # The agent plans from the state that the environment is in.
-        assert prev_status == env.unwrapped.state.previous_status_indicator
+    def check(obs, prev_status, **kwargs):
+        if len(received) % 4 == 0:
+            # The agent plans from the state that the environment is in.
+            assert prev_status == env.unwrapped.state.previous_status_indicator
+        else:
+            # The preceding simulated step started in states[-1].
+            assert prev_status == [0, 5, 10][states[-1][1]]
         received.append(prev_status)
-        return predict(prev_status=prev_status, **kwargs)
+        states.append(obs)
+        return predict(obs=obs, prev_status=prev_status, **kwargs)
 
     model.predict = check
     train.run_episode(env, agent, model, TrainingConfig(seed=0, n_steps=50), episode_seed=0)
 
-    assert len(received) == 50
+    assert len(received) == 50 * 4
     assert set(received) == {0, 5, 10}
