@@ -2,7 +2,6 @@
 
 import logging
 from collections.abc import Iterable
-from itertools import product
 from typing import Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -129,8 +128,8 @@ class BoundingBoxPlanningAgent:
                 - an upper bound state and reward.
              b. Compute:
                 - the expected target: r_pred + γ * maxₐ Q(s_pred, a),
-                - lower target:    r_lower + γ * (minₛ∈box maxₐ Q(s, a))
-                - upper target:    r_upper + γ * (maxₛ∈box maxₐ Q(s, a))
+                - lower target:    r_lower + γ * (maxₐ minₛ∈box Q(s, a))
+                - upper target:    r_upper + γ * (maxₐ maxₛ∈box Q(s, a))
              c. Define the uncertainty as (upper target – lower target) and record the expected target.
           3. Combine the targets from all steps using a softmin weighting over uncertainties, with temperature tau.
           4. Update Q(s, a) with a gradient step toward the weighted target.
@@ -305,7 +304,7 @@ class BoundingBoxPlanningAgent:
     def q_bounding_box(
         self, low_state: Tuple[int, ...], up_state: Tuple[int, ...]
     ) -> Tuple[float, float, List[int]]:
-        """Compute the minimum and maximum greedy Q-values over all states in the bounding box.
+        """Compute the value bounds and the greedy action set of the bounding box (section 3.7 of the paper).
 
         A state s lies in the bounding box defined by low_state and up_state if and only if
           low_state[i] <= s[i] <= up_state[i] for all dimensions i.
@@ -315,27 +314,17 @@ class BoundingBoxPlanningAgent:
             up_state: Upper bound state as a tuple.
 
         Returns:
-            A tuple (q_low, q_up) where q_low is the minimum and q_up is the maximum
-            greedy Q-value among all states in the bounding box.
+            A tuple (q_low, q_up, action_bb) where, for the states s in the bounding box,
+            q_low is maxₐ minₛ Q(s, a), q_up is maxₐ maxₛ Q(s, a) and action_bb has every
+            action a with maxₛ Q(s, a) >= q_low.
         """
-        dims = len(low_state)
-        low_candidates = []
-        up_candidates = []
-        ranges = [range(low_state[i], up_state[i] + 1) for i in range(dims)]
-        for s in product(*ranges):
-            q_vals = self.Q[s]
-            max_q = np.max(q_vals)
-            best_actions = np.flatnonzero(q_vals == max_q)
-            low_candidates.append((max_q, best_actions))
-            up_candidates.append((max_q, best_actions))
+        ranges = [range(low, up + 1) for low, up in zip(low_state, up_state, strict=True)]
+        q_vals = self.Q[np.ix_(*ranges)].reshape(-1, self.num_actions)
+        action_up = q_vals.max(axis=0)
 
-        q_low: float = min(low_candidates, key=lambda x: x[0])[0]
-        low_actions = [i for (q, a) in low_candidates if q == q_low for i in a]
-
-        q_up: float = max(up_candidates, key=lambda x: x[0])[0]
-        up_actions = [i for (q, a) in up_candidates if q == q_up for i in a]
-
-        action_bb = list(set(low_actions + up_actions))
+        q_low = q_vals.min(axis=0).max()
+        q_up = action_up.max()
+        action_bb = np.flatnonzero(action_up >= q_low).tolist()
         return (q_low, q_up, action_bb)
 
     def _round_obs(self, obs: Dict[str, np.ndarray]) -> Tuple[int, ...]:
