@@ -233,3 +233,49 @@ def test_value_bounds_and_greedy_actions_of_a_box(rows, low, high, actions):
 
     assert (q_low, q_up) == (low, high)
     assert sorted(action_bb) == actions
+
+
+def update_from_position_2(agent):
+    """Run the real update of example F5 of docs/review.md and return the action sets the model received."""
+    agent.Q[3, :, 0, 0] = 1.0  # Only position 3 has value.
+    model = ExpectationModel(seed=0)
+    model.reset()
+    predict = model.predict
+    action_sets = []
+
+    def record(**kwargs):
+        action_sets.append(kwargs["action_bb"])
+        return predict(**kwargs)
+
+    model.predict = record
+    agent.update(observation((1, 0, 0, 0)), 1, observation((2, 0, 0, 0)), -1.0, model)
+    return action_sets
+
+
+# Example F5 of docs/review.md, with the authors' uncertainties. The box after the first planning step has
+# positions 1 to 3 and rewards -1 to 0: (-1 + 0.81) - (-1 - 0.9) = 1.71.
+def test_bbi_starts_with_every_tied_greedy_action(combined):
+    for seed in range(8):
+        agent = BoundingBoxPlanningAgent(
+            SHAPE, 2, 0.1, 0.9, 1.0, horizon=2, seed=seed, uncertainty_type="bbi"
+        )
+        assert update_from_position_2(agent) == [[0, 1]]
+
+        weights, _ = combined[-1]
+        np.testing.assert_allclose(np.log(weights[0] / weights), [0, 1.71])
+
+    # The point rollout still takes one of the tied actions: left or right.
+    assert {round(targets[1], 6) for _, targets in combined} == {-1.0, -1.09}
+
+
+@pytest.mark.parametrize("greedy", [0, 1])
+def test_bbi_starts_with_only_the_unique_greedy_action(greedy, combined):
+    agent = BoundingBoxPlanningAgent(
+        SHAPE, 2, 0.1, 0.9, 1.0, horizon=2, seed=0, uncertainty_type="bbi"
+    )
+    agent.Q[2, 0, 0, 0, greedy] = 0.5
+
+    assert update_from_position_2(agent) == [[greedy]]
+
+    [(weights, _)] = combined
+    np.testing.assert_allclose(weights, [0.5, 0.5])  # No uncertainty.
