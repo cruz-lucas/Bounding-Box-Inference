@@ -1,6 +1,6 @@
 """Bounds of the sampling model against every outcome that it can sample."""
 
-from itertools import product
+from itertools import count, product
 
 import numpy as np
 import pytest
@@ -99,3 +99,58 @@ def test_bounds_do_not_change_the_sampled_predictions():
         expected = plain.predict(ENTRY, RIGHT)
         p = bounded.predict(ENTRY, RIGHT, state_bb=(ENTRY, ENTRY), action_bb=[RIGHT])
         assert (p.obs, p.reward) == (expected.obs, expected.reward)
+
+
+def abort_bounded_call(step, actions, error):
+    """Model after a bounded call that raised the error, and a control that used the same draws.
+
+    An aborted step raises KeyboardInterrupt. Step 1 is the point prediction, 2 is the first
+    lower bound and 3 is the first upper bound. Without a step, the actions raise the error.
+    """
+    model, control = make(), make()
+    compute_reward, steps = model._compute_reward, count(1)
+
+    def interrupted(**kwargs):
+        if next(steps) == step:
+            raise KeyboardInterrupt
+        return compute_reward(**kwargs)
+
+    model._compute_reward = interrupted
+    with pytest.raises(error):
+        model.predict(ENTRY, RIGHT, state_bb=(ENTRY, ENTRY), action_bb=actions)
+    # Only the point prediction of the aborted call uses random draws.
+    control.predict(ENTRY, RIGHT)
+    return model, control
+
+
+ABORTS = pytest.mark.parametrize(
+    "step, actions, error",
+    [
+        pytest.param(2, [RIGHT], KeyboardInterrupt, id="ctrl-c-lower"),
+        pytest.param(3, [RIGHT], KeyboardInterrupt, id="ctrl-c-upper"),
+        pytest.param(None, [RIGHT, np.array([0, 1])], ValueError, id="malformed-action"),
+    ],
+)
+
+
+@pytest.mark.parametrize("reseed", [None, 1], ids=["direct", "after-reset"])
+@ABORTS
+def test_aborted_bounds_do_not_change_later_predictions(step, actions, error, reseed):
+    # Regression test: the fixed lights of the bounds survived the error, also across a reset.
+    model, control = abort_bounded_call(step, actions, error)
+    if reseed is not None:
+        model.reset(seed=reseed)
+        control.reset(seed=reseed)
+    for _ in range(50):
+        assert model.predict(ENTRY, RIGHT) == control.predict(ENTRY, RIGHT)
+
+
+@ABORTS
+def test_aborted_bounds_do_not_fix_the_next_status(step, actions, error):
+    # Regression test: predict sets the status rule again, but reset used the fixed status.
+    model, control = abort_bounded_call(step, actions, error)
+    for seed in range(20):
+        model.reset(seed=seed)
+        control.reset(seed=seed)
+        status, expected = (m.state.current_status_indicator for m in (model, control))
+        assert status == expected
