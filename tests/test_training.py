@@ -80,29 +80,51 @@ def test_configured_temperature_reaches_the_weights(monkeypatch):
         np.testing.assert_allclose(weights, expected / expected.sum())
 
 
+def run_command(directory, name, bindings, max_workers=1):
+    """Run the command in directory, with bindings added to a copy of a configuration."""
+    text = (ROOT / "configs" / f"{name}.gin").read_text()
+    (directory / "configs").mkdir()
+    (directory / "configs" / f"{name}.gin").write_text(text + bindings)
+
+    command = [sys.executable, str(ROOT / "src" / "main.py")]
+    command += ["--config_file", name, "--max_workers", str(max_workers)]
+    return subprocess.run(command, cwd=directory, capture_output=True, text=True)
+
+
 # With one worker, the successful seed runs in the process where the other one failed.
 @pytest.mark.parametrize("max_workers", [1, 2])
 def test_command_fails_when_one_seed_fails(max_workers, tmp_path):
     name = "goright_qlearning"
-    text = (ROOT / "configs" / f"{name}.gin").read_text()
     # NumPy rejects the seed -1. The seed 0 is valid.
-    text += """
+    bindings = """
 TrainingConfig.n_episodes = 2
 TrainingConfig.n_steps = 50
 run_training.n_seeds = 2
 run_training.start_seed = -1
 """
-    (tmp_path / "configs").mkdir()
-    (tmp_path / "configs" / f"{name}.gin").write_text(text)
-
-    command = [sys.executable, str(ROOT / "src" / "main.py")]
-    command += ["--config_file", name, "--max_workers", str(max_workers)]
-    done = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True)
+    done = run_command(tmp_path, name, bindings, max_workers)
 
     assert done.returncode != 0
     assert "Training failed for seeds [-1]" in done.stderr
     rows = read_log(tmp_path / "logs" / f"{name}.jsonl")
     assert [(row["seed"], row["episode"]) for row in rows] == [(0, 1), (0, 2)]
+
+
+def test_command_rejects_a_zero_temperature(tmp_path):
+    name = "goright_qlearning"
+    bindings = """
+TrainingConfig.n_episodes = 2
+TrainingConfig.n_steps = 50
+TrainingConfig.tau = 0.0
+run_training.n_seeds = 1
+run_training.start_seed = 0
+"""
+    done = run_command(tmp_path, name, bindings)
+
+    assert done.returncode != 0
+    assert "tau must be positive. Got: 0.0." in done.stdout + done.stderr
+    assert "Training failed for seeds [0]" in done.stderr
+    assert read_log(tmp_path / "logs" / f"{name}.jsonl") == []
 
 
 def test_perfect_model_receives_the_previous_status():
