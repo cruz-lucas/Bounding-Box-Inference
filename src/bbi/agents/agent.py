@@ -253,7 +253,7 @@ class BoundingBoxPlanningAgent:
                     prev_status=prev_status,  # None if not using the perfect model
                 )
 
-                pred_state = prediction.reward
+                pred_state = prediction.obs
                 pred_reward = prediction.reward
                 prev_status = prediction.prev_status  # None if not using the perfect model
 
