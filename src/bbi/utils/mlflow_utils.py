@@ -9,6 +9,16 @@ import mlflow
 from bbi.utils import TrainingConfig
 
 
+def setup_experiment(config: TrainingConfig) -> None:
+    """Select the MLflow experiment, and create it when it does not exist.
+
+    Args:
+        config: Training configuration object.
+    """
+    mlflow.set_tracking_uri("file:./mlruns")
+    mlflow.set_experiment(config.experiment_name)
+
+
 def setup_mlflow(config: TrainingConfig) -> None:
     """Initialize MLflow tracking for a training run.
 
@@ -17,7 +27,6 @@ def setup_mlflow(config: TrainingConfig) -> None:
     Args:
         config: Training configuration object.
     """
-    mlflow.set_tracking_uri("file:./mlruns")
-    mlflow.set_experiment(config.experiment_name)
+    setup_experiment(config)
     mlflow.start_run(run_name=f"{config.run_group}_seed_{config.seed}")
     mlflow.log_params(config.to_dict())
