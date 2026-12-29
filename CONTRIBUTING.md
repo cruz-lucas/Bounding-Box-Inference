@@ -60,7 +60,7 @@ The GoRight environment is in [its own repository](https://github.com/cruz-lucas
 
 ## Review findings and test results
 
-[`docs/review.md`](docs/review.md) compares revision `a77f669` with the paper. It is a historical record, not the current status. Some findings are fixed: for example, the configurations that failed in F10 now train. Others, such as F1, still apply.
+[`docs/review.md`](docs/review.md) compares revision `a77f669` with the paper. It is a historical record, not the current status. Some findings are fixed: for example, the configurations that failed in F10 now train.
 
 For the current status, run the tests on your checkout. Passing tests show that the code runs and that the tested rules hold. They do not show that the results of the paper are reproduced.
 
