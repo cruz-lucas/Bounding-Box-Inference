@@ -132,6 +132,8 @@ class BoundingBoxPlanningAgent:
           3. Combine the targets from all steps using a softmin weighting over uncertainties.
           4. Update Q(s, a) with a gradient step toward the weighted target.
 
+        With uncertainty_type "none" there is no planning: only the target of step 1 is used (Q-learning).
+
         Args:
             obs: Current observation (a dict with keys "position", "status_indicator", and "prize_indicators").
             action: Action taken in the current state.
@@ -179,7 +181,8 @@ class BoundingBoxPlanningAgent:
             # Wait for user input to continue
             input(f"[Planning Step {0}] Press Enter to continue...")
 
-        for h in range(1, self.horizon + 1):
+        planning_steps = 0 if self.uncertainty_type == "none" else self.horizon
+        for h in range(1, planning_steps + 1):
             if self.uncertainty_type == "bbi":
                 prediction = model.predict(
                     obs=pred_state,
@@ -253,7 +256,7 @@ class BoundingBoxPlanningAgent:
                     prev_status=prev_status,  # None if not using the perfect model
                 )
 
-                pred_state = prediction.reward
+                pred_state = prediction.obs
                 pred_reward = prediction.reward
                 prev_status = prediction.prev_status  # None if not using the perfect model
 
@@ -271,7 +274,7 @@ class BoundingBoxPlanningAgent:
 
             else:
                 raise ValueError(
-                    f"uncertainty_type must be one of: unselective, bbi. Got: {self.uncertainty_type}."
+                    f"uncertainty_type must be one of: none, unselective, bbi. Got: {self.uncertainty_type}."
                 )
 
             targets.append(target_pred)

@@ -15,7 +15,7 @@ class PerfectModel(ModelBase):
         self,
         num_prize_indicators: int = 2,
         env_length: int = 11,
-        status_intensities: List[int] = [0, 5, 10],
+        status_intensities: Optional[List[int]] = None,
         seed: Optional[int] = None,
         render_mode: Optional[str] = None,
         show_status_ind: bool = True,
@@ -27,7 +27,6 @@ class PerfectModel(ModelBase):
             num_prize_indicators (int): Number of prize indicators.
             env_length (int): Length of the grid.
             status_intensities (List[int]): Possible status intensities.
-            has_state_offset (bool): Whether to add noise to observations.
             seed (Optional[int]): Seed for reproducibility.
             render_mode (Optional[int]): Render mode.
             show_status_ind (bool, optional): Flag to include the current status in the observation. Defaults to True.
@@ -37,7 +36,6 @@ class PerfectModel(ModelBase):
             num_prize_indicators=num_prize_indicators,
             env_length=env_length,
             status_intensities=status_intensities,
-            has_state_offset=False,
             seed=seed,
             render_mode=render_mode,
             show_status_ind=show_status_ind,
@@ -62,6 +60,7 @@ class PerfectModel(ModelBase):
             obs: A dictionary with keys 'position', 'status_indicator', and 'prize_indicators'
                 representing the current observation.
             action: The action to be executed (e.g. 0 for LEFT, 1 for RIGHT).
+            prev_status: Previous status intensity. Ignored when the observation contains it.
 
         Returns:
             A tuple containing:
@@ -79,7 +78,6 @@ class PerfectModel(ModelBase):
 
         elif self.show_status_ind:
             status = self.idx_to_status[obs[1]] if obs[1] in self.idx_to_status.keys() else obs[1]
-            prev_status = None
 
         elif self.show_prev_status_ind:
             prev_status = (
@@ -101,13 +99,13 @@ class PerfectModel(ModelBase):
             prize_indicators=np.array(prize),
         )
         exp_obs, exp_reward, _, _, _ = self.step(action)
-        previous_status = self.state.previous_status_indicator
+        previous_status = int(self.state.previous_status_indicator)
 
         if "prev_status_indicator" in exp_obs.keys():
-            exp_obs["prev_status_indicator"] = self.status_to_idx[exp_obs["prev_status_indicator"]]
+            exp_obs["prev_status_indicator"] = self.status_to_idx[exp_obs["prev_status_indicator"].item()]
 
         if "status_indicator" in exp_obs.keys():
-            exp_obs["status_indicator"] = self.status_to_idx[exp_obs["status_indicator"]]
+            exp_obs["status_indicator"] = self.status_to_idx[exp_obs["status_indicator"].item()]
 
         exp_obs = [int(val) for val in np.hstack(list(exp_obs.values()))]
 

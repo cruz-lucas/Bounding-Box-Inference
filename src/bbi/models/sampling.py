@@ -16,7 +16,7 @@ class SamplingModel(ModelBase):
         self,
         num_prize_indicators: int = 2,
         env_length: int = 11,
-        status_intensities: List[int] = [0, 5, 10],
+        status_intensities: Optional[List[int]] = None,
         seed: Optional[int] = None,
         render_mode: Optional[str] = None,
         show_status_ind: bool = True,
@@ -89,11 +89,17 @@ class SamplingModel(ModelBase):
     def _compute_next_prize_indicators(
         self,
         next_position: float,
+        next_status: int,
+        prize_indicators: np.ndarray,
+        position: float,
     ) -> np.ndarray:
-        """Computes the next prize indicators based on the current state.
+        """Samples the next prize indicators.
 
         Args:
             next_position (float): Next position.
+            next_status (int): Next status intensity. Not used: each light is on with probability 1/3.
+            prize_indicators (np.ndarray): Current prize indicators.
+            position (float): Current position.
 
         Returns:
             np.ndarray: Prize indicators.
@@ -103,9 +109,8 @@ class SamplingModel(ModelBase):
                 "_np_random can't be None for the sampling model, please set a seed when resetting."
             )
 
-        prize_indicators = np.array(self.state.prize_indicators)
         if int(next_position) == self.env_length - 1:
-            if int(self.state.position) == self.env_length - 2:
+            if int(position) == self.env_length - 2:
                 return self._np_random.choice(
                     [0, 1], size=self.num_prize_indicators, p=[2 / 3, 1 / 3]
                 )
@@ -245,10 +250,10 @@ class SamplingModel(ModelBase):
             )
 
         if "prev_status_indicator" in exp_obs.keys():
-            exp_obs["prev_status_indicator"] = self.status_to_idx[exp_obs["prev_status_indicator"]]
+            exp_obs["prev_status_indicator"] = self.status_to_idx[exp_obs["prev_status_indicator"].item()]
 
         if "status_indicator" in exp_obs.keys():
-            exp_obs["status_indicator"] = self.status_to_idx[exp_obs["status_indicator"]]
+            exp_obs["status_indicator"] = self.status_to_idx[exp_obs["status_indicator"].item()]
 
         exp_obs = [int(val) for val in np.hstack(list(exp_obs.values()))]
         return Prediction(obs=tuple(exp_obs), reward=exp_reward)

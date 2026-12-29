@@ -18,9 +18,9 @@ import structlog
 
 from bbi.agents.agent import BoundingBoxPlanningAgent
 from bbi.logging.jsonl_logger import JSONLLogger
-from bbi.models import ModelBase
+from bbi.models import ModelBase, PerfectModel
 from bbi.utils import EpisodeMetrics, TrainingConfig
-from bbi.utils.mlflow_utils import setup_mlflow
+from bbi.utils.mlflow_utils import setup_experiment, setup_mlflow
 from bbi.utils.model_registry import load_model
 
 logger = structlog.get_logger()
@@ -51,11 +51,18 @@ def run_episode(
     obs, _ = env.reset(seed=episode_seed)
 
     epsilon = 1.0 if training else 0.0
-    prev_status = None
 
     for step in range(config.n_steps):
         action = agent.act(obs, epsilon)
         next_obs, reward, terminated, truncated, _ = env.step(action)
+
+        # The status in obs is the previous status of next_obs. Observations have an offset, so
+        # take the intensity from the discrete state.
+        prev_status = (
+            config.status_intensities[agent._round_obs(obs)[1]]
+            if isinstance(model, PerfectModel)
+            else None
+        )
 
         td_error = (
             agent.update(
@@ -90,6 +97,9 @@ def run_training(
         max_workers (Optional[int], optional): Max parallel processes to use. Defaults to None.
         n_seeds (int, optional): Number of independent training seeds to run. Defaults to 1.
         start_seed (int, optional): Starting value for seed range. Defaults to 0.
+
+    Raises:
+        RuntimeError: If a seed failed. The other seeds complete first.
     """
     if max_workers is None:
         max_workers = mp.cpu_count()
@@ -101,6 +111,10 @@ def run_training(
         for seed in range(start_seed, start_seed + n_seeds)
     ]
 
+    # Seeds that create the experiment at the same time can fail, so create it before they start.
+    setup_experiment(config)
+
+    failed_seeds = []
     with ProcessPoolExecutor(max_workers=max_workers) as executor:
         future_to_seed = {executor.submit(train_single_seed, cfg): cfg.seed for cfg in configs}
 
@@ -111,6 +125,10 @@ def run_training(
                 logger.info("seed_training_completed", seed=seed)
             except Exception as e:
                 logger.error("seed_training_failed", seed=seed, error=str(e))
+                failed_seeds.append(seed)
+
+    if failed_seeds:
+        raise RuntimeError(f"Training failed for seeds {sorted(failed_seeds)}")
 
 
 def train_single_seed(config: TrainingConfig) -> None:
@@ -119,19 +137,18 @@ def train_single_seed(config: TrainingConfig) -> None:
     Args:
         config (TrainingConfig): _description_
     """
-    setup_mlflow(config)
-    rng = np.random.default_rng(seed=config.seed)
-
-    log_path = Path("logs") / f"{config.run_group}.jsonl"
-    jsonl_logger = JSONLLogger(log_path)
-
     try:
+        setup_mlflow(config)
+        rng = np.random.default_rng(seed=config.seed)
+
+        log_path = Path("logs") / f"{config.run_group}.jsonl"
+        jsonl_logger = JSONLLogger(log_path)
+
         logger.info("training_started", seed=config.seed)
         env = gym.make(
             id=config.environment_id,
             show_status_ind=config.show_status_ind,
             show_prev_status_ind=config.show_prev_status_ind,
-            render_mode='human'
         )
 
         agent = BoundingBoxPlanningAgent(
@@ -193,6 +210,8 @@ def train_single_seed(config: TrainingConfig) -> None:
         mlflow.end_run()
 
     except Exception as e:
+        # The worker process also trains other seeds, and an open run would stop them.
+        mlflow.end_run(status="FAILED")
         logger.error(
             "training_failed", seed=config.seed, error=str(e), traceback=traceback.format_exc()
         )
