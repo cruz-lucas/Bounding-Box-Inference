@@ -51,6 +51,7 @@ class BoundingBoxPlanningAgent:
         initial_value: float = 0.0,
         seed: Optional[int] = None,
         uncertainty_type: str = "unselective",
+        tau: float = 1.0,
     ) -> None:
         """Class for the learning agent.
 
@@ -64,6 +65,7 @@ class BoundingBoxPlanningAgent:
             initial_value (float, optional): Value to initialize the q-values. Defaults to 0.0.
             seed (Optional[int], optional): Optional random seed. Defaults to None.
             uncertainty_type (str, optional): Uncertainty estimation method. Defaults to "unselective".
+            tau (float, optional): Temperature of the softmin over the uncertainties. Defaults to 1.0.
         """
         self.num_actions = num_actions
         self.epsilon = epsilon
@@ -71,6 +73,7 @@ class BoundingBoxPlanningAgent:
         self.discount_rate = discount_rate
         self.horizon = horizon
         self.uncertainty_type = uncertainty_type
+        self.tau = tau
         self.rng = np.random.default_rng(seed)
         self.debug = False
 
@@ -129,7 +132,7 @@ class BoundingBoxPlanningAgent:
                 - lower target:    r_lower + γ * (minₛ∈box maxₐ Q(s, a))
                 - upper target:    r_upper + γ * (maxₛ∈box maxₐ Q(s, a))
              c. Define the uncertainty as (upper target – lower target) and record the expected target.
-          3. Combine the targets from all steps using a softmin weighting over uncertainties.
+          3. Combine the targets from all steps using a softmin weighting over uncertainties, with temperature tau.
           4. Update Q(s, a) with a gradient step toward the weighted target.
 
         With H = 1 or uncertainty_type "none" there is no planning: only the target of step 1 is used (Q-learning).
@@ -282,7 +285,7 @@ class BoundingBoxPlanningAgent:
 
             planning_action = self.act(pred_state, eps=0.0)
 
-        weights = softmin(np.array(uncertainties))
+        weights = softmin(np.array(uncertainties), self.tau)
         final_target = np.dot(weights, np.array(targets))
 
         td_error = final_target - self.Q[s][action]

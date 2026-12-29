@@ -161,6 +161,7 @@ def train_single_seed(config: TrainingConfig) -> None:
             initial_value=config.initial_value,
             seed=int(rng.integers(low=0, high=int(1e10))),
             uncertainty_type=config.uncertainty_type,
+            tau=config.tau,
         )
 
         model = load_model(
