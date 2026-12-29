@@ -192,44 +192,48 @@ class SamplingModel(ModelBase):
 
             state_candidates = []
             reward_candidates = []
-            for s in product(*state_ranges):
-                for a in action_bb:
-                    pos = s[0]
-                    if self.show_status_ind and not self.show_prev_status_ind:
-                        status = s[1]
-                    else:
-                        status = self._np_random.choice(self.status_intensities)
-                    prize = np.array(s[-2:])
+            try:
+                for s in product(*state_ranges):
+                    for a in action_bb:
+                        pos = s[0]
+                        if self.show_status_ind and not self.show_prev_status_ind:
+                            status = s[1]
+                        else:
+                            status = self._np_random.choice(self.status_intensities)
+                        prize = np.array(s[-2:])
 
-                    self.state.set_state(
-                        position=pos,
-                        current_status_indicator=status,
-                        prize_indicators=prize,
-                    )
+                        self.state.set_state(
+                            position=pos,
+                            current_status_indicator=status,
+                            prize_indicators=prize,
+                        )
 
-                    # The status and the lights are independent draws, so their joint minimum
-                    # and maximum give the extrema of every coordinate.
-                    self._compute_next_status = lambda *args, **kwargs: 0
-                    self._entry_light = 0
-                    lower_obs, lower_reward, _, _, _ = self.step(a)
+                        # The status and the lights are independent draws, so their joint minimum
+                        # and maximum give the extrema of every coordinate.
+                        self._compute_next_status = lambda *args, **kwargs: 0
+                        self._entry_light = 0
+                        lower_obs, lower_reward, _, _, _ = self.step(a)
 
-                    state_candidates.append(tuple(np.hstack(list(lower_obs.values()))))
-                    reward_candidates.append(lower_reward)
+                        state_candidates.append(tuple(np.hstack(list(lower_obs.values()))))
+                        reward_candidates.append(lower_reward)
 
-                    self.state.set_state(
-                        position=pos,
-                        current_status_indicator=status,
-                        prize_indicators=prize,
-                    )
+                        self.state.set_state(
+                            position=pos,
+                            current_status_indicator=status,
+                            prize_indicators=prize,
+                        )
 
-                    self._compute_next_status = lambda *args, **kwargs: 10
-                    self._entry_light = 1
-                    upper_obs, upper_reward, _, _, _ = self.step(a)
+                        self._compute_next_status = lambda *args, **kwargs: 10
+                        self._entry_light = 1
+                        upper_obs, upper_reward, _, _, _ = self.step(a)
 
-                    state_candidates.append(tuple(np.hstack(list(upper_obs.values()))))
-                    reward_candidates.append(upper_reward)
-
-            self._entry_light = None
+                        state_candidates.append(tuple(np.hstack(list(upper_obs.values()))))
+                        reward_candidates.append(upper_reward)
+            finally:
+                self._entry_light = None
+                self._compute_next_status = lambda *args, **kwargs: self._np_random.choice(
+                    self.status_intensities
+                )
 
             lower_reward = np.min(reward_candidates)
             upper_reward = np.max(reward_candidates)
@@ -245,10 +249,6 @@ class SamplingModel(ModelBase):
                 lower_obs[1] = self.status_to_idx[lower_obs[1]]
                 upper_obs[1] = self.status_to_idx[upper_obs[1]]
                 exp_obs[1] = self.status_to_idx[exp_obs[1]]
-
-            self._compute_next_status = status = lambda *args, **kwargs: self._np_random.choice(
-                self.status_intensities
-            )
 
             return Prediction(
                 obs=tuple(exp_obs),
