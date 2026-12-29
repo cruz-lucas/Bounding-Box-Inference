@@ -138,7 +138,6 @@ def train_single_seed(config: TrainingConfig) -> None:
             id=config.environment_id,
             show_status_ind=config.show_status_ind,
             show_prev_status_ind=config.show_prev_status_ind,
-            render_mode='human'
         )
 
         agent = BoundingBoxPlanningAgent(
