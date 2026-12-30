@@ -17,7 +17,7 @@ def softmin(x: np.ndarray, tau: float = 1.0) -> np.ndarray:
 
     Args:
         x: Array of values.
-        tau: Temperature parameter (default: 1.0).
+        tau: Temperature parameter, which must be positive (default: 1.0).
 
     Returns:
         A probability distribution over x computed via softmin.
@@ -64,8 +64,14 @@ class BoundingBoxPlanningAgent:
             initial_value (float, optional): Value to initialize the q-values. Defaults to 0.0.
             seed (Optional[int], optional): Optional random seed. Defaults to None.
             uncertainty_type (str, optional): Uncertainty estimation method. Defaults to "unselective".
-            tau (float, optional): Temperature of the softmin over the uncertainties. Defaults to 1.0.
+            tau (float, optional): Temperature of the softmin over the uncertainties. Must be positive. Defaults to 1.0.
+
+        Raises:
+            ValueError: If tau is not positive.
         """
+        if not tau > 0:  # Unlike tau <= 0, this also rejects NaN.
+            raise ValueError(f"tau must be positive. Got: {tau}.")
+
         self.num_actions = num_actions
         self.epsilon = epsilon
         self.step_size = step_size

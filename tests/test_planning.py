@@ -213,6 +213,15 @@ def test_unselective_planning_has_uniform_weights(tau, combined):
     np.testing.assert_allclose(used_weights, [1 / 3] * 3)
 
 
+@pytest.mark.parametrize("uncertainty_type", ["bbi", "unselective", "none"])
+@pytest.mark.parametrize("tau", [0.0, -1.0, float("nan")])
+def test_temperature_must_be_positive(uncertainty_type, tau):
+    with pytest.raises(ValueError, match=f"^tau must be positive. Got: {tau}.$"):
+        BoundingBoxPlanningAgent(
+            SHAPE, 2, 0.1, 0.9, 1.0, horizon=2, uncertainty_type=uncertainty_type, tau=tau
+        )
+
+
 # Examples F3 and F4 of docs/review.md, then equality at the lower value.
 @pytest.mark.parametrize(
     "rows, low, high, actions",
