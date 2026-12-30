@@ -77,7 +77,13 @@ def run_episode(
             else None
         )
 
-        metrics.update(reward=float(reward), discount=config.discount, step=step, td_error=td_error)
+        metrics.update(
+            action=action,
+            reward=float(reward),
+            discount=config.discount,
+            step=step,
+            td_error=td_error,
+        )
 
         obs = next_obs
         if terminated or truncated:
