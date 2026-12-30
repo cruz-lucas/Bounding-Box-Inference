@@ -5,6 +5,7 @@ from typing import Dict, List, Optional, Tuple
 
 import gin
 import numpy as np
+from goright.env import LEFT
 
 
 @dataclass
@@ -42,8 +43,13 @@ class TrainingConfig:
     uncertainty_type: str = "unselective"
     experiment_name: str = "BBI_Training"
     run_group: str = "default"
+    variant: str = ""  # Name of the agent in every discount and batch. Defaults to run_group.
     notes: str = ""
     debug: bool = False
+
+    def __post_init__(self) -> None:
+        """Resolve the default variant."""
+        self.variant = self.variant or self.run_group
 
     def to_dict(self) -> Dict:
         """Convert config to dictionary."""
@@ -56,10 +62,21 @@ class EpisodeMetrics:
 
     total_reward: float = 0.0
     discounted_return: float = 0.0
+    steps: int = 0
+    left_actions: int = 0
     td_errors: List[float] = field(default_factory=list)
 
-    def update(self, reward: float, discount: float, step: int, td_error: Optional[float] = None):
+    def update(
+        self,
+        action: int,
+        reward: float,
+        discount: float,
+        step: int,
+        td_error: Optional[float] = None,
+    ):
         """Update metrics with new step information."""
+        self.steps += 1
+        self.left_actions += action == LEFT
         self.total_reward += reward
         self.discounted_return += (discount**step) * reward
         if td_error is not None:
@@ -70,6 +87,8 @@ class EpisodeMetrics:
         metrics = {
             "total_reward": self.total_reward,
             "discounted_return": self.discounted_return,
+            "steps": self.steps,
+            "left_actions": self.left_actions,
         }
 
         if self.td_errors:

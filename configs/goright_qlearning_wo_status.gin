@@ -17,6 +17,7 @@ TrainingConfig.status_intensities  = [0,5,10]
 TrainingConfig.experiment_name     = "BBI"
 TrainingConfig.notes               = "GoRight environment with Q-learning"
 TrainingConfig.run_group           = "goright_qlearning_wo_status"
+TrainingConfig.variant             = "q_learning_wo_status"
 
 run_training.n_seeds = 100
 run_training.start_seed = 0

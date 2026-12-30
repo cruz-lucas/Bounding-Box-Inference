@@ -15,6 +15,7 @@ TrainingConfig.status_intensities  = [0,5,10]
 TrainingConfig.experiment_name     = "BBI"
 TrainingConfig.notes               = "GoRight environment with unselective planning using the expectation model with h=2"
 TrainingConfig.run_group           = "goright_expectation_h2"
+TrainingConfig.variant             = "expectation_h2"
 
 run_training.n_seeds = 100
 run_training.start_seed = 0

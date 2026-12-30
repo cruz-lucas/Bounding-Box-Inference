@@ -54,14 +54,16 @@ uv run --no-sync python src/main.py --config_file goright_bbi --max_workers 4
 - `--config_file`: name of a file in `configs/`, without `.gin`. The default is `goright_bbi`.
 - `--max_workers`: number of seeds that train at the same time. The default is all CPU cores.
 
-**Cost.** Every configuration has 100 seeds of 600 episodes. An episode has 500 training steps with random actions and then 500 evaluation steps with greedy actions. One command therefore takes 60 million environment steps. To do less, lower `run_training.n_seeds` or `TrainingConfig.n_episodes` in a copy of the file in `configs/`, and give the copy its own `TrainingConfig.run_group`.
+**Cost.** Every configuration has 100 seeds of 600 episodes. An episode has 500 training steps with random actions and then 500 evaluation steps with greedy actions. One command therefore takes 60 million environment steps. To do less, lower `run_training.n_seeds` or `TrainingConfig.n_episodes` in a copy of the file in `configs/`. If the copy changes a parameter of the agent at the same discount, such as the step size, also give it its own `TrainingConfig.variant`: the discount, the variant and the seed identify a trial in the results.
 
 **Output.** Git ignores both directories.
 
-- `logs/<run_group>.jsonl`: one line per seed and episode. `run_group` is set in the configuration and can differ from the file name.
+- `logs/<run_group>/<batch_id>/`: a new directory for each launch, so launches never mix. `run_group` is set in the configuration and can differ from the file name. The terminal shows the directory in the line `batch_started`.
+  - `manifest.json`: configuration, planned trials, source revision, package versions and status.
+  - `records.jsonl`: one line per seed and episode, and one for the start and the end of each seed.
 - `mlruns/`: MLflow data, with one run per seed.
 
-**Logs append.** A second run with the same `run_group` adds its lines to the same file. Move or rename the old log first.
+Use only the seeds that have an end record with the status `completed`. [Experiment records](docs/experiment_records.md) describes every field and shows how to select results.
 
 ## Reproduction status
 

@@ -17,6 +17,7 @@ TrainingConfig.status_intensities  = [0,5,10]
 TrainingConfig.experiment_name     = "BBI"
 TrainingConfig.notes               = "BBI with GoRight environment"
 TrainingConfig.run_group           = "goright_bbi"
+TrainingConfig.variant             = "bbi"
 
 run_training.n_seeds = 100
 run_training.start_seed = 0

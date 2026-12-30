@@ -19,13 +19,18 @@ class JSONLLogger:
         """
         self.path = path
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.file = open(self.path, "a")
+        # Without a buffer, each line is one append, so lines of concurrent workers do not mix.
+        self.file = open(self.path, "ab", buffering=0)
 
     def log(self, metrics: dict) -> None:
         """Append a dictionary of metrics as a JSON line.
 
         Args:
             metrics: Dictionary containing scalar metrics to log.
+
+        Raises:
+            OSError: If the file system wrote only a part of the line.
         """
-        self.file.write(json.dumps(metrics) + "\n")
-        self.file.flush()
+        line = (json.dumps(metrics) + "\n").encode()
+        if self.file.write(line) != len(line):
+            raise OSError("Wrote only a part of a record")

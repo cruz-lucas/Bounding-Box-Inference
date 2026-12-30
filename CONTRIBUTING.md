@@ -67,6 +67,8 @@ They run Ruff with the same version and rules as CI, and check spelling, file fo
 | [`src/bbi/agents/agent.py`](src/bbi/agents/agent.py) | Agent: action choice, planning and Q-value update |
 | [`src/bbi/models/`](src/bbi/models/) | Expectation, sampling and perfect models of the environment |
 | [`src/bbi/utils/model_registry.py`](src/bbi/utils/model_registry.py) | Names of the models that a config can use |
+| [`docs/experiment_records.md`](docs/experiment_records.md) | Files that a training run writes, and how to select results |
+| [`docs/adr/`](docs/adr/) | Decisions that are hard to reverse |
 | [`tests/test_training.py`](tests/test_training.py) | Short training run of every file in `configs/`, including new ones |
 | [`tests/test_planning.py`](tests/test_planning.py) | Models and agent updates |
 
