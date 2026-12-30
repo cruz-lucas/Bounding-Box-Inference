@@ -42,8 +42,13 @@ class TrainingConfig:
     uncertainty_type: str = "unselective"
     experiment_name: str = "BBI_Training"
     run_group: str = "default"
+    variant: str = ""  # Name of the agent in every discount and batch. Defaults to run_group.
     notes: str = ""
     debug: bool = False
+
+    def __post_init__(self) -> None:
+        """Resolve the default variant."""
+        self.variant = self.variant or self.run_group
 
     def to_dict(self) -> Dict:
         """Convert config to dictionary."""
