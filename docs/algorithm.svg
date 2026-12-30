@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-labelledby="title desc" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" fill="#1f2328">
+  <title id="title">One simulated step into the prize location, seen three ways</title>
+  <desc id="desc">A real step takes the agent from position 8 to position 9 and gives target 6.2. The next step enters position 10. In reality the lights turn on for one of the three hidden previous statuses, with targets -1.9, 22.4 and -1.9 and mean 6.2. The expectation model predicts lights off and target -1.9, so equal weights give 2.15. The bounding box covers lights off to on and targets -1.9 to 22.4, so the uncertainty is 24.3, the simulated target gets almost no weight and the result is 6.2.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#57606a"/>
+    </marker>
+    <g id="off">
+      <circle cx="0" cy="0" r="12" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+      <circle cx="32" cy="0" r="12" fill="#ffffff" stroke="#1f2328" stroke-width="2"/>
+      <text x="16" y="32" text-anchor="middle">off, off</text>
+    </g>
+    <g id="on">
+      <circle cx="0" cy="0" r="12" fill="#f2b400" stroke="#1f2328" stroke-width="2"/>
+      <circle cx="32" cy="0" r="12" fill="#f2b400" stroke="#1f2328" stroke-width="2"/>
+      <text x="16" y="32" text-anchor="middle">on, on</text>
+    </g>
+  </defs>
+
+  <rect x="1" y="1" width="958" height="558" rx="10" fill="#ffffff" stroke="#d0d7de" stroke-width="2"/>
+  <text x="24" y="36" font-size="18" font-weight="bold">Real step</text>
+  <text x="258" y="36" font-size="18" font-weight="bold">Next step: enter position 10</text>
+  <text x="730" y="36" font-size="18" font-weight="bold">Combined target</text>
+
+  <rect x="24" y="204" width="180" height="176" rx="8" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+  <text x="40" y="234" font-weight="bold">Position 8 to 9</text>
+  <text x="40" y="262">reward −1</text>
+  <text x="40" y="288">status is now 5</text>
+  <text x="40" y="314">previous: hidden</text>
+  <text x="40" y="352" font-weight="bold">target 1 = 6.2</text>
+
+  <g fill="none" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M204 270 L240 150"/>
+    <path d="M204 292 L240 300"/>
+    <path d="M204 314 L240 450"/>
+    <path d="M700 134 L726 134"/>
+    <path d="M700 294 L726 294"/>
+    <path d="M700 454 L726 454"/>
+  </g>
+
+  <rect x="244" y="56" width="456" height="156" rx="8" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+  <text x="258" y="82" font-weight="bold">Reality: depends on the hidden previous status</text>
+  <g text-anchor="middle">
+    <text x="320" y="110">previous 0</text>
+    <text x="472" y="110">previous 5</text>
+    <text x="624" y="110">previous 10</text>
+    <text x="320" y="196">target −1.9</text>
+    <text x="472" y="196">target 22.4</text>
+    <text x="624" y="196">target −1.9</text>
+  </g>
+  <use href="#off" x="304" y="134"/>
+  <use href="#on" x="456" y="134"/>
+  <use href="#off" x="608" y="134"/>
+  <text x="736" y="128">Mean of the three</text>
+  <text x="736" y="152" font-weight="bold">real targets: 6.2</text>
+
+  <rect x="244" y="228" width="456" height="132" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+  <text x="258" y="254" font-weight="bold">Point rollout: the expectation model</text>
+  <use href="#off" x="304" y="292"/>
+  <text x="396" y="290">mean of each light 1/3, read as off</text>
+  <text x="396" y="318">target 2 = −1.9, always</text>
+  <text x="736" y="276">Equal weights,</text>
+  <text x="736" y="300">0.5 and 0.5:</text>
+  <text x="736" y="324" font-weight="bold">2.15, too low</text>
+
+  <rect x="244" y="376" width="456" height="156" rx="8" fill="#fff1e5" stroke="#bc4c00" stroke-width="2" stroke-dasharray="8 4"/>
+  <text x="258" y="402" font-weight="bold">Bounding box: every possible prediction</text>
+  <use href="#off" x="304" y="440"/>
+  <text x="380" y="446" text-anchor="middle">to</text>
+  <use href="#on" x="424" y="440"/>
+  <text x="500" y="438">target from −1.9 to 22.4</text>
+  <text x="500" y="466" font-weight="bold">uncertainty 24.3</text>
+  <text x="258" y="514">The box measures trust. Target 2 is still −1.9.</text>
+  <text x="736" y="436">BBI weights,</text>
+  <text x="736" y="460">almost 1 and 0:</text>
+  <text x="736" y="484" font-weight="bold">6.2</text>
+</svg>
