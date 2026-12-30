@@ -50,5 +50,7 @@ exclude = "mlruns"
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
 select = ["E", "F", "I", "B"]
 ignore = ["E501"]

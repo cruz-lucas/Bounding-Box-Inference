@@ -20,6 +20,12 @@ uv sync --locked --extra dev
 
 Python 3.10 to 3.13 work. Without the first command, uv can choose Python 3.14, and the locked NumPy has no prebuilt package for it.
 
+Install the Git hooks, so that they check the files in each commit:
+
+```bash
+uv run --no-sync pre-commit install
+```
+
 ## Run the checks
 
 Run every command from the repository root.
@@ -40,6 +46,14 @@ uv run --no-sync ruff check src tests docs
 ```
 
 The first test run after an install can take more than a minute. The tests write their logs to temporary directories.
+
+The hooks, on all tracked files:
+
+```bash
+uv run --no-sync pre-commit run --all-files
+```
+
+They run Ruff with the same version and rules as CI, and check spelling, file format and private keys. The first run downloads the hooks. Some hooks fix the file and then fail: stage the fix and run them again. CI runs only Ruff and the tests, so run the hooks before you open a pull request.
 
 `src/main.py` starts a full experiment: 100 seeds of 600 episodes on all CPU cores. A contribution does not need it.
 
