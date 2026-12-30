@@ -261,6 +261,7 @@ def f10(name=None):
     import gymnasium as gym
 
     import train
+    from bbi.logging.batch import start_batch
     from bbi.utils import TrainingConfig
 
     make = gym.make
@@ -269,7 +270,7 @@ def f10(name=None):
     config = TrainingConfig(seed=0)
     config.n_episodes, config.n_steps = 2, 50
     try:
-        train.train_single_seed(config)
+        train.train_single_seed(config, start_batch(config, [config.seed]))
         print(f"{name}: runs")
     except Exception as error:
         frame = traceback.extract_tb(error.__traceback__)[-1]

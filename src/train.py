@@ -6,6 +6,7 @@ logging via MLflow (offline) and JSONL for HPC compatibility.
 
 import multiprocessing as mp
 import traceback
+import uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import Dict, Optional, Tuple
@@ -17,6 +18,7 @@ import numpy as np
 import structlog
 
 from bbi.agents.agent import BoundingBoxPlanningAgent
+from bbi.logging.batch import finish_batch, start_batch, trial_key
 from bbi.logging.jsonl_logger import JSONLLogger
 from bbi.models import ModelBase, PerfectModel
 from bbi.utils import EpisodeMetrics, TrainingConfig
@@ -119,10 +121,14 @@ def run_training(
 
     # Seeds that create the experiment at the same time can fail, so create it before they start.
     setup_experiment(config)
+    batch_dir = start_batch(config, [cfg.seed for cfg in configs])
+    logger.info("batch_started", batch_dir=str(batch_dir))
 
     failed_seeds = []
     with ProcessPoolExecutor(max_workers=max_workers) as executor:
-        future_to_seed = {executor.submit(train_single_seed, cfg): cfg.seed for cfg in configs}
+        future_to_seed = {
+            executor.submit(train_single_seed, cfg, batch_dir): cfg.seed for cfg in configs
+        }
 
         for future in as_completed(future_to_seed):
             seed = future_to_seed[future]
@@ -133,22 +139,29 @@ def run_training(
                 logger.error("seed_training_failed", seed=seed, error=str(e))
                 failed_seeds.append(seed)
 
+    finish_batch(batch_dir, "failed" if failed_seeds else "completed")
     if failed_seeds:
         raise RuntimeError(f"Training failed for seeds {sorted(failed_seeds)}")
 
 
-def train_single_seed(config: TrainingConfig) -> None:
-    """Train a single seed instance of the agent.
+def train_single_seed(config: TrainingConfig, batch_dir: Path) -> None:
+    """Train a single seed instance of the agent, as one attempt of a trial.
 
     Args:
         config (TrainingConfig): _description_
+        batch_dir (Path): Directory of the batch, from start_batch.
     """
-    try:
-        setup_mlflow(config)
-        rng = np.random.default_rng(seed=config.seed)
+    identity = {
+        "batch_id": batch_dir.name,
+        **trial_key(config.discount, config.variant, config.seed),
+        "attempt_id": uuid.uuid4().hex,
+    }
+    jsonl_logger = JSONLLogger(batch_dir / "records.jsonl")
 
-        log_path = Path("logs") / f"{config.run_group}.jsonl"
-        jsonl_logger = JSONLLogger(log_path)
+    try:
+        run_id = setup_mlflow(config, identity)
+        jsonl_logger.log({"record": "attempt_start", **identity, "mlflow_run_id": run_id})
+        rng = np.random.default_rng(seed=config.seed)
 
         logger.info("training_started", seed=config.seed)
         env = gym.make(
@@ -209,16 +222,22 @@ def train_single_seed(config: TrainingConfig) -> None:
             }
 
             mlflow.log_metrics(metrics, step=step)
-            jsonl_logger.log(metrics)
+            jsonl_logger.log({"record": "episode", **identity, **metrics})
 
             logger.info("episode_completed", episode=episode + 1, step=step)
 
         logger.info("training_completed", seed=config.seed)
         mlflow.end_run()
+        # Last, because this record is the only proof of a complete attempt.
+        jsonl_logger.log({"record": "attempt_end", **identity, "status": "completed"})
 
-    except Exception as e:
+    except BaseException as e:  # At exit, MLflow marks a run that Ctrl-C left open as finished.
         # The worker process also trains other seeds, and an open run would stop them.
         mlflow.end_run(status="FAILED")
+        # Without the message, which can have a local path.
+        jsonl_logger.log(
+            {"record": "attempt_end", **identity, "status": "failed", "error": type(e).__name__}
+        )
         logger.error(
             "training_failed", seed=config.seed, error=str(e), traceback=traceback.format_exc()
         )

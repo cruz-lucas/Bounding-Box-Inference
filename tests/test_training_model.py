@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 import train
+from bbi.logging.batch import start_batch
 from bbi.utils import TrainingConfig
 
 CONFIGS = Path(__file__).resolve().parents[1] / "configs"
@@ -43,8 +44,8 @@ def model(config, monkeypatch, tmp_path):
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(train, "load_model", record)
-    monkeypatch.setattr(train, "setup_mlflow", lambda config: None)
-    train.train_single_seed(config)
+    monkeypatch.setattr(train, "setup_mlflow", lambda config, identity: None)
+    train.train_single_seed(config, start_batch(config, [config.seed]))
     (model,) = models
     return model
 
