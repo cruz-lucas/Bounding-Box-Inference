@@ -43,7 +43,9 @@ The agent moves right from `(8, 1, 0, 0)` to `(9, 1, 0, 0)` with reward −1. Th
 
 ![Diagram in three rows. A real step from position 8 to 9 gives target 6.2. Row 1, reality: the next step gives lights off, on or off for previous status 0, 5 or 10, with targets −1.9, 22.4 and −1.9 and mean 6.2. Row 2, expectation model: lights always off and target −1.9, so equal weights give 2.15, which is too low. Row 3, bounding box: lights from off to on and targets from −1.9 to 22.4, so the uncertainty is 24.3 and the BBI weights give 6.2.](algorithm.svg)
 
-The second target is $-1 - 0.9 + 0.81 v$, where $v$ is 30 with the lights on and 0 with the lights off. The model always gives −1.9. Averaged with the real target, that pulls the value of going right down to 2.15. In the paper, the agent that plans this way with $h = 5$ never learns to go right.
+The second target is $-1 - 0.9 + 0.81 v$, where $v$ is 30 with the lights on and 0 with the lights off. The model always gives −1.9. With equal weights, the combined target is $0.5 \cdot 6.2 + 0.5 \cdot (-1.9) = 2.15$.
+
+The combined target is not the new Q-value. The Q-value of right at `(8, 1, 0, 0)` starts at zero, and one update with step size $\alpha = 0.1$ moves it to $0 + 0.1 \cdot (2.15 - 0) = 0.215$. Each such update pulls it toward 2.15 instead of 6.2. In the paper, the agent that plans this way with $h = 5$ never learns to go right.
 
 BBI does not repair the prediction. It sees that the target could be anything from −1.9 to 22.4, and gives it a weight of about $3 \cdot 10^{-11}$.
 
