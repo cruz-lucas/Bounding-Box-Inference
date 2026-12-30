@@ -22,6 +22,8 @@ All agents learn a table of Q-values. The planning agents also use a model, writ
 | `goright_bbi` | Expectation model, h = 5. Bounding-box inference gives a lower weight to the targets that are less certain |
 | `goright_qlearning_wo_status`, `goright_bbi_wo_status` | Q-learning and BBI without the status indicator. They are not in the paper and not part of the reproduction |
 
+For a worked example, see [How bounding-box inference works](docs/algorithm.md).
+
 ## First run
 
 You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
