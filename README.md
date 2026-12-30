@@ -20,6 +20,8 @@ The repository includes:
 - **`src/bbi/agents/agent.py`** – The implementation of the learning agent with bounding-box inference.
 - **`src/bbi/models/`** – Different model implementations (Expectation, Sampling, Perfect, and a base Model).
 
+For a worked example, see [How bounding-box inference works](docs/algorithm.md).
+
 ## Installation
 
 ### Prerequisites
