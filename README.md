@@ -1,78 +1,84 @@
 # Bounding-Box Inference for Error-Aware Model-Based Reinforcement Learning
 
-This repository is my attempt to reproduce the method and results in the paper:
+A Python implementation of Q-learning and of planning agents with hand-coded models, for the Go-Right task in:
 
-> **Talvitie et al. (2024). Bounding-Box Inference for Error-Aware Model-Based Reinforcement Learning.**
+> **Talvitie et al. (2024). [Bounding-Box Inference for Error-Aware Model-Based Reinforcement Learning](https://arxiv.org/abs/2406.16006).**
 > *Reinforcement Learning Journal, vol. 5, 2024, pp. 2440–2460.*
 
-The code implements a selective planning method that uses bounding‐box inference to mitigate catastrophic planning in model‐based reinforcement learning (MBRL). In the experiments, we evaluate the approach on the [GoRight environment](https://github.com/cruz-lucas/goright) (see below), comparing variants such as Q-learning, Perfect, Expectation, Sampling, and different bounding-box inference (BBI) learned models (linear, tree, and neural).
+The agents run and are tested. The figures of the paper are not reproduced yet: see [Reproduction status](#reproduction-status).
 
+## What is implemented
 
-## Overview
+In [Go-Right](https://github.com/cruz-lucas/goright), an agent moves left or right on a line of 11 positions. Each step to the right costs 1. The last position pays 3 per step while both of its lights are on, and the agent turns both on by arriving when the status indicator is at its maximum. The next status depends on the last two, but the agent sees only the current one.
 
-This repository replicates the experimental results from the paper by integrating a bounding-box inference procedure into a tabular Q-learning framework. In each training episode, the agent:
-- Collects a real transition from the GoRight environment.
-- Uses a predictive model to simulate additional rollout steps up to a specified horizon.
-- Combines the multiple (real and simulated) TD targets via a softmin weighting over their uncertainties (computed via bounding-box inference) to update the Q–values.
+All agents learn a table of Q-values. The planning agents also use a model, written by hand, to simulate steps after each real transition. This gives h targets: 1 real and h - 1 simulated.
 
-The repository includes:
-- **`src/train.py`** – The main training script, configurable via [gin-config](https://github.com/google/gin-config).
-- **`src/bbi/agents/agent.py`** – The implementation of the learning agent with bounding-box inference.
-- **`src/bbi/models/`** – Different model implementations (Expectation, Sampling, Perfect, and a base Model).
+| File in [`configs/`](configs/) | Agent |
+|---|---|
+| `goright_qlearning` | Q-learning, without planning |
+| `goright_perfect` | Perfect model, h = 5, equal weights |
+| `goright_expected_h2`, `goright_expected_h5` | Expectation model, h = 2 or 5, equal weights |
+| `goright_sampling_h2`, `goright_sampling_h5` | Sampling model, h = 2 or 5, equal weights |
+| `goright_bbi` | Expectation model, h = 5. Bounding-box inference gives a lower weight to the targets that are less certain |
+| `goright_qlearning_wo_status`, `goright_bbi_wo_status` | Q-learning and BBI without the status indicator. They are not in the paper and not part of the reproduction |
 
 For a worked example, see [How bounding-box inference works](docs/algorithm.md).
 
-## Installation
+## First run
 
-### Prerequisites
-
-- **Python 3.10+**
-- **Docker** (optional, for containerized execution)
-
-### 1. Clone the Repository
+You need Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 ```bash
-git clone https://github.com/cruz-lucas/bbi.git
-cd bbi
+git clone https://github.com/cruz-lucas/Bounding-Box-Inference.git
+cd Bounding-Box-Inference
+uv venv --python 3.13
+uv sync --locked
 ```
 
-### 2. Create a Virtual Environment & Install Dependencies
-
-#### 1. Using **pip**:
+Train one configuration for 2 episodes of 50 steps:
 
 ```bash
-python -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+uv run --no-sync pytest "tests/test_training.py::test_configuration_trains[goright_bbi]"
 ```
 
-#### 2. Or using **uv**:
+It ends with `1 passed`. This shows that the agent trains, not that it learns the task.
+
+## Full experiment
+
+This command is expensive. Run it from the repository root:
 
 ```bash
-uv venv
-source venv/bin/activate  # On Windows use: venv\Scripts\activate
-uv pip install .
+uv run --no-sync python src/main.py --config_file goright_bbi --max_workers 4
 ```
 
-## Usage
+- `--config_file`: name of a file in `configs/`, without `.gin`. The default is `goright_bbi`.
+- `--max_workers`: number of seeds that train at the same time. The default is all CPU cores.
 
-### Running Training Experiments
+**Cost.** Every configuration has 100 seeds of 600 episodes. An episode has 500 training steps with random actions and then 500 evaluation steps with greedy actions. One command therefore takes 60 million environment steps. To do less, lower `run_training.n_seeds` or `TrainingConfig.n_episodes` in a copy of the file in `configs/`, and give the copy its own `TrainingConfig.run_group`.
 
-The primary training script is `train.py`. You can run it directly via:
+**Output.** Git ignores both directories.
 
-```bash
-python src/main.py --config_file="goright_bbi"
-```
+- `logs/<run_group>.jsonl`: one line per seed and episode. `run_group` is set in the configuration and can differ from the file name.
+- `mlruns/`: MLflow data, with one run per seed.
 
-The following command-line arguments are available:
-- `--config_file`: Path (without extension) to the gin configuration file (located in `bbi/config/`).
+**Logs append.** A second run with the same `run_group` adds its lines to the same file. Move or rename the old log first.
 
-## The GoRight Environment
+## Reproduction status
 
-The experiments in this repository use the GoRight environment – a simple RL environment that poses a challenging exploration problem. The environment (implemented separately) is available at:
-[https://github.com/cruz-lucas/goright](https://github.com/cruz-lucas/goright)
+| | Now | Planned for v1.0.0 |
+|---|---|---|
+| Agents | The seven with the status indicator | The same seven |
+| Discount | 0.9 | 0.9 and 0.85 |
+| Seeds | 100, from 0 | 50, from 11 to 60 |
+| Evidence | Tests of the algorithms | 700 trials, with a report and figures |
 
-For full details on the GoRight environment, please refer to its repository.
+The 700 trials have not been run, so this repository makes no claim about the results of the paper. The [scope decision](docs/adr/0001-v1-scope.md) says which figures v1.0.0 covers and what is deferred, such as learned models, Go-Right-10 and Acrobot.
+
+**Parameter sources.** The values come from the paper and from the authors' configuration file, [`bin/gor.params`](https://github.com/LACE-Lab/bounding-box/blob/6cdce2656bc595c069f67783e48022b7d9de1d5f/bin/gor.params) in LACE-Lab/bounding-box. Q-learning at discount 0.9 uses the authors' step size of 0.05 in place of the 0.5 in Table 1: see [F19 in the review](docs/review.md#f19-q-learning-step-size). The parameter selection of Appendix B was not repeated.
+
+## Contributing
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) has the development setup, the checks and a map of the code.
 
 ## Citation
 
@@ -88,12 +94,6 @@ If you use this implementation in your research, please cite the original paper:
     year={2024}
 }
 ```
-
-
-## Contributing
-
-Contributions, improvements, and suggestions are welcome! Feel free to open an issue or submit a pull request.
-
 
 ## License
 
