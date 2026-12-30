@@ -7,7 +7,7 @@ logs/<run_group>/<batch_id>/manifest.json
 logs/<run_group>/<batch_id>/records.jsonl
 ```
 
-There are two files for any number of seeds. [ADR 1](adr/0001-isolate-experiment-outputs.md) has the reasons.
+There are two files for any number of seeds. [ADR 2](adr/0002-isolate-experiment-outputs.md) has the reasons.
 
 ## Identities
 

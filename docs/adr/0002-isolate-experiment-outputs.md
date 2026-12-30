@@ -1,4 +1,4 @@
-# 1. Isolate experiment outputs and identify each attempt
+# 2. Isolate experiment outputs and identify each attempt
 
 Status: accepted
 
