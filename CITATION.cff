@@ -1,0 +1,72 @@
+cff-version: 1.2.0
+message: >-
+  To cite this implementation, cite this software with the version, or the
+  Git commit, that you used. The method and the Go-Right task come from the
+  paper by Talvitie et al. (2024), listed under references: cite it as well.
+  The authors of the paper did not write this software.
+type: software
+title: "bbi: Bounding-Box Inference for Error-Aware Model-Based Reinforcement Learning"
+abstract: >-
+  A Python implementation of Q-learning and of planning agents with
+  hand-coded models, including bounding-box inference, for the Go-Right task
+  of Talvitie et al. (2024). It is independent of the authors' code.
+authors:
+  - family-names: Cruz
+    given-names: Lucas
+repository-code: "https://github.com/cruz-lucas/Bounding-Box-Inference"
+license: MIT
+keywords:
+  - reinforcement learning
+  - model-based reinforcement learning
+  - bounding-box inference
+  - Go-Right
+references:
+  - type: article
+    title: "Bounding-Box Inference for Error-Aware Model-Based Reinforcement Learning"
+    authors:
+      - family-names: Talvitie
+        given-names: Erin J.
+      - family-names: Shao
+        given-names: Zilei
+      - family-names: Li
+        given-names: Huiying
+      - family-names: Hu
+        given-names: Jinghan
+      - family-names: Boerma
+        given-names: Jacob
+      - family-names: Zhao
+        given-names: Rory
+      - family-names: Wang
+        given-names: Xintong
+    journal: Reinforcement Learning Journal
+    volume: 5
+    start: 2440
+    end: 2460
+    year: 2024
+    url: "https://rlj.org/papers/talvitie2024bounding"
+    notes: "Presented at the Reinforcement Learning Conference (RLC), 2024."
+  - type: article
+    title: "Bounding-Box Inference for Error-Aware Model-Based Reinforcement Learning"
+    authors:
+      - family-names: Talvitie
+        given-names: Erin J.
+      - family-names: Shao
+        given-names: Zilei
+      - family-names: Li
+        given-names: Huiying
+      - family-names: Hu
+        given-names: Jinghan
+      - family-names: Boerma
+        given-names: Jacob
+      - family-names: Zhao
+        given-names: Rory
+      - family-names: Wang
+        given-names: Xintong
+    year: 2024
+    identifiers:
+      - type: other
+        value: "arXiv:2406.16006"
+        description: arXiv identifier
+    doi: 10.48550/arXiv.2406.16006
+    url: "https://arxiv.org/abs/2406.16006"
+    notes: "Preprint, version 1 of 23 June 2024."
