@@ -30,18 +30,25 @@ def trial_key(discount: float, variant: str, seed: int) -> dict:
     }
 
 
-def start_batch(config: TrainingConfig, seeds: Iterable[int]) -> Path:
+def start_batch(
+    config: TrainingConfig,
+    seeds: Iterable[int],
+    resumes: Iterable[str] = (),
+    directory: Path | None = None,
+) -> Path:
     """Create the directory and the manifest of a new batch.
 
     Args:
         config: Configuration of every trial. Its own seed is not used.
         seeds: Seed of each trial.
+        resumes: Identities of the batches whose trials this batch runs again.
+        directory: Directory of the batch directories. The default is logs/<run_group>.
 
     Returns:
         Directory of the batch. Its name is the batch identity.
     """
     batch_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:8]}"
-    batch_dir = Path("logs") / config.run_group / batch_id
+    batch_dir = (directory or Path("logs") / config.run_group) / batch_id
     batch_dir.mkdir(parents=True)
 
     shared_config = config.to_dict()
@@ -54,12 +61,16 @@ def start_batch(config: TrainingConfig, seeds: Iterable[int]) -> Path:
             "status": "started",
             "config": shared_config,
             "trials": [trial_key(config.discount, config.variant, seed) for seed in seeds],
-            "source": describe_source(),
-            "python": platform.python_version(),
-            **describe_packages(),
+            "resumes": sorted(resumes),
+            **describe_environment(),
         },
     )
     return batch_dir
+
+
+def describe_environment() -> dict:
+    """Source, Python and packages of this process, as a manifest stores them."""
+    return {"source": describe_source(), "python": platform.python_version(), **describe_packages()}
 
 
 def finish_batch(batch_dir: Path, status: str) -> None:
