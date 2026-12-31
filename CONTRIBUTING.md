@@ -55,7 +55,7 @@ uv run --no-sync pre-commit run --all-files
 
 They run Ruff with the same version and rules as CI, and check spelling, file format and private keys. The first run downloads the hooks. Some hooks fix the file and then fail: stage the fix and run them again. CI runs only Ruff and the tests, so run the hooks before you open a pull request.
 
-`src/main.py` starts a full experiment: 100 seeds of 600 episodes on all CPU cores. A contribution does not need it.
+`src/main.py` starts a full experiment: 100 seeds of 600 episodes on all CPU cores. A contribution does not need it. To check the whole pipeline in a few seconds, run `uv run --no-sync python src/reproduce.py example` on a clean checkout: see [Reproduction commands](docs/reproduction.md).
 
 ## Find your way
 
@@ -65,6 +65,7 @@ They run Ruff with the same version and rules as CI, and check spelling, file fo
 | [`configs/experiment_matrix.json`](configs/experiment_matrix.json) | The 700 trials of the [reproduction protocol](docs/experiments.md) |
 | [`src/main.py`](src/main.py) | Command line |
 | [`src/train.py`](src/train.py) | Training loop, seeds and logs |
+| [`src/reproduce.py`](src/reproduce.py) | Short example and trials of the matrix: [Reproduction commands](docs/reproduction.md) |
 | [`src/resume.py`](src/resume.py) | Runs the incomplete trials of batches again: [Recovery](docs/recovery.md) |
 | [`src/bbi/agents/agent.py`](src/bbi/agents/agent.py) | Agent: action choice, planning and Q-value update |
 | [`src/bbi/models/`](src/bbi/models/) | Expectation, sampling and perfect models of the environment |

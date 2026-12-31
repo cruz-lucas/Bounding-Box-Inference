@@ -35,17 +35,27 @@ uv venv --python 3.13
 uv sync --locked
 ```
 
-Train one configuration for 2 episodes of 50 steps:
+## Quick start
+
+Run a short example of the reproduction: two seeds of BBI, 5 episodes of 50 steps, in a few seconds and without a window:
 
 ```bash
-uv run --no-sync pytest "tests/test_training.py::test_configuration_trains[goright_bbi]"
+uv run --no-sync python src/reproduce.py example
 ```
 
-It ends with `1 passed`. This shows that the agent trains, not that it learns the task.
+It validates the batch, checks that every value is finite, and ends with the line `Example data: logs/example/<batch_id>`. These data are an example, not a reproduction. This shows that the pipeline runs, not that the agent learns the task.
+
+Preview the trials of the protocol at one discount, without training:
+
+```bash
+uv run --no-sync python src/reproduce.py full --discount 0.9 --variant all --dry-run
+```
+
+[Reproduction commands](docs/reproduction.md) explains the full command: discount, variant, seeds, workers, output directory, validation and resume.
 
 ## Full experiment
 
-This command is expensive. Run it from the repository root:
+The trials of the protocol run with `src/reproduce.py full`: see [Reproduction commands](docs/reproduction.md). The Gin files in `configs/` are quick experiments, outside the protocol. This command is expensive. Run it from the repository root:
 
 ```bash
 uv run --no-sync python src/main.py --config_file goright_bbi --max_workers 4
