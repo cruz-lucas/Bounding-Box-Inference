@@ -1,0 +1,30 @@
+{
+  "protocol_version": "1.0.0",
+  "seeds": {"first": 11, "last": 60},
+  "common": {
+    "n_episodes": 600,
+    "n_steps": 500,
+    "initial_value": 0.0,
+    "environment_id": "GoRight-v0",
+    "obs_shape": [11, 3, 2, 2],
+    "status_intensities": [0, 5, 10],
+    "show_status_ind": true,
+    "show_prev_status_ind": false
+  },
+  "configurations": [
+    {"discount": 0.9, "variant": "q_learning", "model_type": "none", "uncertainty_type": "none", "max_horizon": 1, "step_size": 0.05, "tau": 1.0},
+    {"discount": 0.9, "variant": "perfect", "model_type": "perfect", "uncertainty_type": "unselective", "max_horizon": 5, "step_size": 0.1, "tau": 1.0},
+    {"discount": 0.9, "variant": "expectation_h2", "model_type": "expectation", "uncertainty_type": "unselective", "max_horizon": 2, "step_size": 0.1, "tau": 1.0},
+    {"discount": 0.9, "variant": "expectation_h5", "model_type": "expectation", "uncertainty_type": "unselective", "max_horizon": 5, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.9, "variant": "sampling_h2", "model_type": "sampling", "uncertainty_type": "unselective", "max_horizon": 2, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.9, "variant": "sampling_h5", "model_type": "sampling", "uncertainty_type": "unselective", "max_horizon": 5, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.9, "variant": "bbi", "model_type": "expectation", "uncertainty_type": "bbi", "max_horizon": 5, "step_size": 0.1, "tau": 1.0},
+    {"discount": 0.85, "variant": "q_learning", "model_type": "none", "uncertainty_type": "none", "max_horizon": 1, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.85, "variant": "perfect", "model_type": "perfect", "uncertainty_type": "unselective", "max_horizon": 5, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.85, "variant": "expectation_h2", "model_type": "expectation", "uncertainty_type": "unselective", "max_horizon": 2, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.85, "variant": "expectation_h5", "model_type": "expectation", "uncertainty_type": "unselective", "max_horizon": 5, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.85, "variant": "sampling_h2", "model_type": "sampling", "uncertainty_type": "unselective", "max_horizon": 2, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.85, "variant": "sampling_h5", "model_type": "sampling", "uncertainty_type": "unselective", "max_horizon": 5, "step_size": 0.2, "tau": 1.0},
+    {"discount": 0.85, "variant": "bbi", "model_type": "expectation", "uncertainty_type": "bbi", "max_horizon": 5, "step_size": 0.2, "tau": 10.0}
+  ]
+}
