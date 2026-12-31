@@ -65,6 +65,7 @@ They run Ruff with the same version and rules as CI, and check spelling, file fo
 | [`configs/experiment_matrix.json`](configs/experiment_matrix.json) | The 700 trials of the [reproduction protocol](docs/experiments.md) |
 | [`src/main.py`](src/main.py) | Command line |
 | [`src/train.py`](src/train.py) | Training loop, seeds and logs |
+| [`src/resume.py`](src/resume.py) | Runs the incomplete trials of batches again: [Recovery](docs/recovery.md) |
 | [`src/bbi/agents/agent.py`](src/bbi/agents/agent.py) | Agent: action choice, planning and Q-value update |
 | [`src/bbi/models/`](src/bbi/models/) | Expectation, sampling and perfect models of the environment |
 | [`src/bbi/utils/model_registry.py`](src/bbi/utils/model_registry.py) | Names of the models that a config can use |

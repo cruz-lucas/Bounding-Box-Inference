@@ -29,6 +29,7 @@ There are two files for any number of seeds. [ADR 2](adr/0002-isolate-experiment
 | `status` | `started`, then `completed` if every seed completed, or `failed`. A batch that was killed stays `started` |
 | `config` | Resolved `TrainingConfig`, without the seed |
 | `trials` | `trial_id`, `discount`, `variant` and `seed` of each planned trial |
+| `resumes` | `batch_id` of each batch whose trials this batch runs again. Empty for a new launch. See [Recovery](recovery.md). Batches from before recovery do not have this field |
 | `source.revision` | Git commit of this repository |
 | `source.dirty` | `true` if tracked files changed or there are new files that Git does not ignore |
 | `source.lockfile_sha256` | SHA-256 of `uv.lock` |
