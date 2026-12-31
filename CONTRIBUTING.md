@@ -62,6 +62,7 @@ They run Ruff with the same version and rules as CI, and check spelling, file fo
 | Path | Content |
 |---|---|
 | [`configs/`](configs/) | One Gin file for each experiment |
+| [`configs/experiment_matrix.json`](configs/experiment_matrix.json) | The 700 trials of the [reproduction protocol](docs/experiments.md) |
 | [`src/main.py`](src/main.py) | Command line |
 | [`src/train.py`](src/train.py) | Training loop, seeds and logs |
 | [`src/bbi/agents/agent.py`](src/bbi/agents/agent.py) | Agent: action choice, planning and Q-value update |
