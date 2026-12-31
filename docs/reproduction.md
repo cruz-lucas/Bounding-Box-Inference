@@ -59,7 +59,7 @@ uv run --no-sync python src/reproduce.py full --discount all --variant all --max
 |---|---|
 | `--discount D` | Required: `0.9`, `0.85` or `all` |
 | `--variant V` | Required: a variant of the matrix, or `all`. Repeat it for more |
-| `--seeds S` | Seeds, such as `11-20` or `11,15,20-25`, within 11 to 60. The default is 11 to 60 |
+| `--seeds S` | Seeds, such as `11-20` or `11,15,20-25`, within 11 to 60. Each part is a seed or an ascending range: `12-11`, `11,x` or `11,` stops the command. The default is 11 to 60 |
 | `--max_workers N` | Maximum number of parallel workers. The default is the number of CPU cores |
 | `--output DIR` | Directory of the batches. The default is `logs` |
 | `--dry-run` | List the trials and the totals, and train nothing |
@@ -67,7 +67,7 @@ uv run --no-sync python src/reproduce.py full --discount all --variant all --max
 
 Each trial takes its settings from [`configs/experiment_matrix.json`](../configs/experiment_matrix.json): 600 episodes, each with 500 training steps with random actions and 500 evaluation steps with the greedy policy. The command cannot change them. The configurations run one after the other, in the order of the matrix, each with up to `--max_workers` seeds at the same time.
 
-An invalid selection, such as a seed outside 11 to 60, an unknown variant or `--max_workers 0`, stops the command with status 2 before anything runs.
+An invalid selection, such as a seed outside 11 to 60, a descending range, an unknown variant or `--max_workers 0`, stops the command with status 2 before anything runs.
 
 ### Output
 
@@ -90,7 +90,7 @@ Run the same command again with `--resume`:
 uv run --no-sync python src/reproduce.py full --discount all --variant all --max_workers 8 --resume
 ```
 
-For each selected configuration, it reads the batches in `DIR/<discount>/<variant>/` and runs, in a new batch, only the selected trials without a completed attempt: the failed and interrupted ones, those not started, and those that no batch planned (`not planned`). It uses `src/resume.py` underneath, with its [rules and refusals](recovery.md#refusals): a clean checkout with the same code and packages as the batches, no other issue in the data, and one resume at a time. A configuration without batches starts normally. With `--dry-run`, it shows the plan of each configuration.
+For each selected configuration, it reads the batches in `DIR/<discount>/<variant>/` and runs, in a new batch, only the selected trials without a completed attempt: the failed and interrupted ones, those not started, and those that no batch planned (`not planned`). It uses `src/resume.py` underneath, with its [rules and refusals](recovery.md#refusals): a clean checkout with the same code and packages as the batches, no other issue in the data, and one resume at a time. It also refuses, with status 2 and also with `--dry-run`, when a batch in the directory has another `discount`, `variant`, `n_episodes` or `n_steps` than the selected trials of the protocol, such as a short example or a batch copied from another configuration. A configuration without batches starts normally. With `--dry-run`, it shows the plan of each configuration.
 
 Without `--resume`, the command starts new batches even when batches already exist. Two completed attempts of a trial make it invalid, so resume an interrupted run, and do not launch it again.
 

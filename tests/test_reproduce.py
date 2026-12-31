@@ -26,6 +26,11 @@ ENVIRONMENT = {
 }
 
 
+def files_in(root):
+    """Every path under root, files and directories."""
+    return sorted(root.rglob("*"))
+
+
 @pytest.fixture
 def launches(tmp_path, monkeypatch):
     """Record each batch that the command trains, and train nothing."""
@@ -78,6 +83,14 @@ sys.exit(reproduce.main(["example", "--max_workers", "1"]))
         ["full", "--discount", "0.9", "--variant", "dqn"],
         ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "10-12"],
         ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "eleven"],
+        ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "12-11"],
+        ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "11,12-11"],
+        ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "11,20-15"],
+        ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "11,x"],
+        ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "11,"],
+        ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "11-12-13"],
+        ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", "-5"],
+        ["full", "--discount", "0.9", "--variant", "bbi", "--seeds", ""],
         ["full", "--discount", "0.9", "--variant", "bbi", "--max_workers", "0"],
         ["example", "--max_workers", "-1"],
     ],
@@ -200,3 +213,42 @@ def test_resume_runs_only_the_incomplete_selected_trials(launches, tmp_path, cap
     assert resumed["batch_dir"].parent.resolve() == old.parent.resolve()
     assert [config.seed for config in launched["configs"]] == [11, 12, 13, 14]
     assert launched["configs"][0].variant == "bbi"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [{"discount": 0.85}, {"variant": "perfect"}, {"n_episodes": 3}, {"n_steps": 20}],
+    ids=lambda change: next(iter(change)),
+)
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_resume_refuses_a_batch_outside_the_protocol(change, dry_run, launches, tmp_path, capsys):
+    write_batch(
+        tmp_path / "logs" / "0.9", 0.9, "q_learning", (11, 12), completed=(11,), config=change
+    )
+    (old,) = (tmp_path / "logs" / "0.9" / "q_learning").iterdir()
+    before = files_in(tmp_path / "logs")
+    command = ["full", "--discount", "0.9", "--variant", "q_learning", "--seeds", "11-12"]
+
+    assert reproduce.main(command + ["--resume"] + ["--dry-run"] * dry_run) == 2
+
+    key, value = next(iter(change.items()))
+    err = capsys.readouterr().err
+    assert f"Cannot resume: batch {old.name} differs from the protocol: {key} {value!r}" in err
+    assert launches == []
+    assert files_in(tmp_path / "logs") == before
+
+
+@pytest.mark.parametrize("earlier", ["empty", "valid"])
+@pytest.mark.parametrize("dry_run", [True, False])
+def test_resume_refuses_before_any_configuration_runs(earlier, dry_run, launches, tmp_path, capsys):
+    if earlier == "valid":
+        write_batch(tmp_path / "logs" / "0.9", 0.9, "q_learning", (11, 12), completed=(11,))
+    write_batch(tmp_path / "logs" / "0.9", 0.9, "perfect", (11, 12), config={"n_steps": 20})
+    before = files_in(tmp_path / "logs")
+    command = ["full", "--discount", "0.9", "--variant", "q_learning", "--variant", "perfect"]
+
+    assert reproduce.main(command + ["--seeds", "11-12", "--resume"] + ["--dry-run"] * dry_run) == 2
+
+    assert "differs from the protocol: n_steps 20, not 500" in capsys.readouterr().err
+    assert launches == []
+    assert files_in(tmp_path / "logs") == before

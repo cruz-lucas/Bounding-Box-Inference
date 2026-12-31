@@ -2,6 +2,7 @@
 
 import argparse
 import multiprocessing as mp
+import re
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -9,7 +10,7 @@ from typing import Dict, List, Optional, Tuple
 import train
 from bbi.logging.batch import start_batch
 from bbi.protocol import Trial, load_trials
-from bbi.recovery import Plan, RecoveryRefused, lock, plan
+from bbi.recovery import Plan, RecoveryRefused, lock, plan, read_manifest
 from bbi.utils import TrainingConfig
 from bbi.validation import summarize, validate
 
@@ -20,6 +21,8 @@ SEEDS = sorted({trial.seed for trial in TRIALS})
 
 # The example: two seeds of BBI at discount 0.9, with short episodes.
 EXAMPLE = {"discount": 0.9, "variant": "bbi", "seeds": (11, 12), "n_episodes": 5, "n_steps": 50}
+# A full resume refuses batches whose values of these keys differ from the selected trials.
+PROTOCOL_KEYS = ("discount", "variant", "n_episodes", "n_steps")
 EXAMPLE_LABELS = {
     "experiment_name": "BBI_example",
     "run_group": "example",
@@ -28,18 +31,17 @@ EXAMPLE_LABELS = {
 
 
 def parse_seeds(text: str) -> List[int]:
-    """Seeds from a list of numbers and ranges, such as 11-20,25."""
+    """Seeds from a list of numbers and ascending ranges, such as 11-20,25."""
     seeds = set()
-    try:
-        for part in text.split(","):
-            first, _, last = part.partition("-")
-            seeds.update(range(int(first), int(last or first) + 1))
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"not a list of seeds: {text}") from None
+    for part in text.split(","):
+        match = re.fullmatch(r"(\d+)(?:-(\d+))?", part.strip())
+        if match is None or int(match[2] or match[1]) < int(match[1]):
+            raise argparse.ArgumentTypeError(f"not a seed or an ascending range: {part!r}")
+        seeds.update(range(int(match[1]), int(match[2] or match[1]) + 1))
     outside = sorted(seeds - set(SEEDS))
-    if not seeds or outside:
+    if outside:
         raise argparse.ArgumentTypeError(
-            f"seeds must be in {SEEDS[0]}-{SEEDS[-1]}. Got: {', '.join(map(str, outside)) or text}"
+            f"seeds must be in {SEEDS[0]}-{SEEDS[-1]}. Got: {', '.join(map(str, outside))}"
         )
     return sorted(seeds)
 
@@ -127,6 +129,30 @@ def batches_in(directory: Path) -> List[Path]:
     return sorted(path for path in directory.glob("*") if (path / "manifest.json").is_file())
 
 
+def check_protocol(args: argparse.Namespace, selection: Dict) -> None:
+    """Refuse to resume when a batch of a selected configuration is outside the protocol.
+
+    It runs before any launch and any lock, so that a refusal trains and creates nothing.
+
+    Raises:
+        RecoveryRefused: A batch has another configuration or other lengths than the protocol.
+    """
+    for (discount, variant), trials in selection.items():
+        expected = trials[0].parameters
+        for path in batches_in(args.output / str(discount) / variant):
+            config = (read_manifest(path) or {}).get("config")
+            if not isinstance(config, dict):
+                continue  # The validator in plan reports it.
+            differ = [key for key in PROTOCOL_KEYS if config.get(key) != expected[key]]
+            if differ:
+                values = ", ".join(
+                    f"{key} {config.get(key)!r}, not {expected[key]!r}" for key in differ
+                )
+                raise RecoveryRefused(
+                    f"Cannot resume: batch {path.name} differs from the protocol: {values}"
+                )
+
+
 def recovery_plan(batch_dirs: List[Path], trials: List[Trial]) -> Plan:
     """Plan to complete the selected trials: those of the batches, and those never planned."""
     recovery = plan(batch_dirs)
@@ -163,6 +189,12 @@ def run_configuration(args, discount: float, variant: str, trials: List[Trial], 
 
 def run_full(args: argparse.Namespace) -> int:
     selection = select(args)
+    if args.resume:
+        try:
+            check_protocol(args, selection)
+        except RecoveryRefused as e:
+            print(e, file=sys.stderr)
+            return 2
     workers = args.max_workers or mp.cpu_count()
     n_trials = sum(len(trials) for trials in selection.values())
     lengths = next(iter(selection.values()))[0].parameters
