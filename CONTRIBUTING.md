@@ -89,4 +89,6 @@ For the current status, run the tests on your checkout. Passing tests show that 
 4. Run the checks above. A documentation-only change does not need tests, but check its links.
 5. Open a pull request against `main` and fill in the template. Say if a run with the same config and seed can now give a different result.
 
+`main` accepts changes only through a pull request whose three CI checks pass on a branch that is up to date with `main`. If another pull request merges first, update your branch, as [Branch protection](docs/branch_protection.md) shows.
+
 Remove private information, such as user names, file paths and tokens, from the logs you post.
