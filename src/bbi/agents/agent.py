@@ -11,6 +11,12 @@ from bbi.models.model_base import ModelBase
 
 logger = logging.getLogger(__name__)
 
+UNCERTAINTY_TYPES = ("none", "unselective", "bbi")
+
+
+def _uncertainty_type_error(uncertainty_type: str) -> ValueError:
+    return ValueError(f"uncertainty_type must be one of: {', '.join(UNCERTAINTY_TYPES)}. Got: {uncertainty_type!r}.")
+
 
 def softmin(x: np.ndarray, tau: float = 1.0) -> np.ndarray:
     """Compute a softmin distribution over an array x using temperature tau.
@@ -67,10 +73,12 @@ class BoundingBoxPlanningAgent:
             tau (float, optional): Temperature of the softmin over the uncertainties. Must be positive. Defaults to 1.0.
 
         Raises:
-            ValueError: If tau is not positive.
+            ValueError: If tau is not positive or uncertainty_type is not one of UNCERTAINTY_TYPES.
         """
         if not tau > 0:  # Unlike tau <= 0, this also rejects NaN.
             raise ValueError(f"tau must be positive. Got: {tau}.")
+        if uncertainty_type not in UNCERTAINTY_TYPES:
+            raise _uncertainty_type_error(uncertainty_type)
 
         self.num_actions = num_actions
         self.epsilon = epsilon
@@ -285,9 +293,7 @@ class BoundingBoxPlanningAgent:
                 )
 
             else:
-                raise ValueError(
-                    f"uncertainty_type must be one of: none, unselective, bbi. Got: {self.uncertainty_type}."
-                )
+                raise _uncertainty_type_error(self.uncertainty_type)
 
             targets.append(target_pred)
             uncertainties.append(uncertainty)

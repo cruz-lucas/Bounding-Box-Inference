@@ -116,7 +116,7 @@ def test_q_learning_uses_only_the_real_target():
     assert agent.Q[1, 0, 0, 0, 1] == pytest.approx(0.5 * (-1 + 0.9 * 10))
 
 
-@pytest.mark.parametrize("uncertainty_type", ["unselective", "bbi"])
+@pytest.mark.parametrize("uncertainty_type", ["none", "unselective", "bbi"])
 def test_horizon_one_is_q_learning_without_predictions(uncertainty_type):
     agent = BoundingBoxPlanningAgent(
         SHAPE, 2, 0.5, 0.9, 1.0, horizon=1, seed=0, uncertainty_type=uncertainty_type
@@ -219,6 +219,16 @@ def test_temperature_must_be_positive(uncertainty_type, tau):
     with pytest.raises(ValueError, match=f"^tau must be positive. Got: {tau}.$"):
         BoundingBoxPlanningAgent(
             SHAPE, 2, 0.1, 0.9, 1.0, horizon=2, uncertainty_type=uncertainty_type, tau=tau
+        )
+
+
+@pytest.mark.parametrize("horizon", [1, 5])
+@pytest.mark.parametrize("uncertainty_type", ["b bi", ""])
+def test_unknown_uncertainty_type_is_rejected(uncertainty_type, horizon):
+    message = f"^uncertainty_type must be one of: none, unselective, bbi. Got: {uncertainty_type!r}.$"
+    with pytest.raises(ValueError, match=message):
+        BoundingBoxPlanningAgent(
+            SHAPE, 2, 0.1, 0.9, 1.0, horizon=horizon, uncertainty_type=uncertainty_type
         )
 
 
