@@ -60,6 +60,8 @@ One JSON object per line. The lines of concurrent seeds alternate. Every record 
 
 ## Select results
 
+For the trials of the protocol, use the [validator](validation.md): it applies the complete rules and names the attempt of each trial. The code below shows only the basic selection.
+
 Choose a batch, then keep the attempts that have an `attempt_end` record with the status `completed` and all `n_episodes` episodes:
 
 ```python
