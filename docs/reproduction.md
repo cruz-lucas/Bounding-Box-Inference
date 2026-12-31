@@ -49,10 +49,10 @@ Episodes: 1800. Steps: 900000 training and 900000 evaluation. Workers: 8
 Dry run: nothing was trained.
 ```
 
-Then run it without `--dry-run`. The whole matrix is 700 trials: 420,000 episodes and 210 million training steps plus as many evaluation steps. Only run it on purpose:
+Then run it without `--dry-run`. The whole matrix is 700 trials: 420,000 episodes and 210 million training steps plus as many evaluation steps. On a 12-core Apple M4 Pro it takes about 3.3 hours with 10 workers and 0.5 GiB of disk: see the [cost pilots](benchmarks/cost-pilots.md). Only run it on purpose:
 
 ```bash
-uv run --no-sync python src/reproduce.py full --discount all --variant all --max_workers 8
+uv run --no-sync python src/reproduce.py full --discount all --variant all --max_workers 10
 ```
 
 | Option | Effect |
@@ -87,7 +87,7 @@ The status is 0 when every selected trial completed. When a seed fails, the othe
 Run the same command again with `--resume`:
 
 ```bash
-uv run --no-sync python src/reproduce.py full --discount all --variant all --max_workers 8 --resume
+uv run --no-sync python src/reproduce.py full --discount all --variant all --max_workers 10 --resume
 ```
 
 For each selected configuration, it reads the batches in `DIR/<discount>/<variant>/` and runs, in a new batch, only the selected trials without a completed attempt: the failed and interrupted ones, those not started, and those that no batch planned (`not planned`). It uses `src/resume.py` underneath, with its [rules and refusals](recovery.md#refusals): a clean checkout with the same code and packages as the batches, no other issue in the data, and one resume at a time. It also refuses, with status 2 and also with `--dry-run`, when a batch in the directory has another `discount`, `variant`, `n_episodes` or `n_steps` than the selected trials of the protocol, such as a short example or a batch copied from another configuration. A configuration without batches starts normally. With `--dry-run`, it shows the plan of each configuration.
