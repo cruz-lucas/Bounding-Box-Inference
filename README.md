@@ -65,7 +65,7 @@ uv run --no-sync python src/main.py --config_file goright_bbi --max_workers 4
 
 Use only the seeds that have an end record with the status `completed`. [Experiment records](docs/experiment_records.md) describes every field and shows how to select results.
 
-Before an analysis of the protocol trials, check the batches with `src/validate.py`: see [Validation](docs/validation.md).
+Before an analysis of the protocol trials, check the batches with `src/validate.py`: see [Validation](docs/validation.md). `src/analyze.py` validates them again and makes the figures and tables without training: see [Analysis](docs/analysis.md).
 
 ## Reproduction status
 

@@ -13,6 +13,7 @@ dependencies = [
     "gin-config>=0.5.0",
     "structlog>=25.1.0",
     "mlflow>=2.22.0",
+    "matplotlib==3.10.1",
 ]
 
 [project.urls]
