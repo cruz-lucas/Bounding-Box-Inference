@@ -9,7 +9,7 @@ import traceback
 import uuid
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import gin
 import gymnasium as gym
@@ -21,6 +21,7 @@ from bbi.agents.agent import BoundingBoxPlanningAgent
 from bbi.logging.batch import finish_batch, start_batch, trial_key
 from bbi.logging.jsonl_logger import JSONLLogger
 from bbi.models import ModelBase, PerfectModel
+from bbi.recovery import Plan
 from bbi.utils import EpisodeMetrics, TrainingConfig
 from bbi.utils.mlflow_utils import setup_experiment, setup_mlflow
 from bbi.utils.model_registry import load_model
@@ -122,6 +123,50 @@ def run_training(
     # Seeds that create the experiment at the same time can fail, so create it before they start.
     setup_experiment(config)
     batch_dir = start_batch(config, [cfg.seed for cfg in configs])
+    run_batch(configs, batch_dir, max_workers)
+
+
+def resume_training(plan: Plan, max_workers: Optional[int] = None) -> Optional[Path]:
+    """Run the trials of a recovery plan again, with their own seeds, in a new batch.
+
+    Hold recovery.lock on the batches of the plan from its creation to the end of this call.
+
+    Args:
+        plan (Plan): Plan from recovery.plan.
+        max_workers (Optional[int], optional): Max parallel processes to use. Defaults to None.
+
+    Returns:
+        Directory of the new batch, or None when no trial needs to run.
+
+    Raises:
+        RuntimeError: If a trial failed. The other trials complete first.
+    """
+    if not plan.reruns:
+        return None
+    if max_workers is None:
+        max_workers = mp.cpu_count()
+
+    # JSON stores the shape as a list.
+    config = TrainingConfig(
+        **{**plan.config, "obs_shape": tuple(plan.config["obs_shape"]), "seed": 0}
+    )
+    configs = [TrainingConfig(**{**config.to_dict(), "seed": seed}) for _, seed, _ in plan.reruns]
+    logger.info("resuming_training", max_workers=max_workers, n_seeds=len(configs))
+
+    setup_experiment(config)
+    batch_dir = start_batch(
+        config, [cfg.seed for cfg in configs], resumes=plan.batches, directory=plan.directory
+    )
+    run_batch(configs, batch_dir, max_workers)
+    return batch_dir
+
+
+def run_batch(configs: List[TrainingConfig], batch_dir: Path, max_workers: int) -> None:
+    """Train each configuration in a started batch, then record the status of the batch.
+
+    Raises:
+        RuntimeError: If a seed failed. The other seeds complete first.
+    """
     logger.info("batch_started", batch_dir=str(batch_dir))
 
     failed_seeds = []

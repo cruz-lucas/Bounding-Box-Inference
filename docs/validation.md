@@ -98,7 +98,7 @@ A full matrix run has 700 trials and 420,000 episode rows, or 350 trials and 210
 ### Use the report
 
 - **Analysis** reads a report with `mode` = `full` and `valid` = `true`, and only the records of the attempt in each `trials[].attempt`. It counts a `declared_missing` trial as missing. [`src/analyze.py`](analysis.md) does this.
-- **Recovery** reads `trials`: run a trial again when its status is `missing`, with the same seed, code and settings. When it is `invalid`, read its `issues` first. A defect of the data, such as a duplicate or a copied batch, needs a decision about which batches belong to the run. Running the trial again does not remove it. The batch files stay as they are. To leave a batch out, do not pass it to the validator, and report why.
+- **Recovery** reads `trials`: run a trial again when its status is `missing`, with the same seed, code and settings. [`src/resume.py`](recovery.md) does this. When it is `invalid`, read its `issues` first. A defect of the data, such as a duplicate or a copied batch, needs a decision about which batches belong to the run. Running the trial again does not remove it. The batch files stay as they are. To leave a batch out, do not pass it to the validator, and report why.
 
 ## Missing trials
 
