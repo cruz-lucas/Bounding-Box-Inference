@@ -55,7 +55,7 @@ uv run --no-sync pre-commit run --all-files
 
 They run Ruff with the same version and rules as CI, and check spelling, file format and private keys. The first run downloads the hooks. Some hooks fix the file and then fail: stage the fix and run them again. CI runs only Ruff and the tests, so run the hooks before you open a pull request.
 
-`src/main.py` starts a full experiment: 100 seeds of 600 episodes on all CPU cores. A contribution does not need it. To check the whole pipeline in a few seconds, run `uv run --no-sync python src/reproduce.py example` on a clean checkout: see [Reproduction commands](docs/reproduction.md).
+`src/main.py` runs the Gin files in `configs/`: quick experiments outside the protocol, with 100 seeds of 600 episodes on all CPU cores by default. A contribution does not need them. To check the whole pipeline in a few seconds, run `uv run --no-sync python src/reproduce.py example` on a clean checkout: see [Reproduction commands](docs/reproduction.md).
 
 ## Find your way
 
