@@ -63,8 +63,8 @@ The values are in [`configs/experiment_matrix.json`](../configs/experiment_matri
 
 One matrix run decides each discount. Both used revision `fbaf4cb` (`fbaf4cba71a1214037e4d63efb6bb2ed8076d8aa`), without local changes, and the same `uv.lock` (SHA-256 `00317697…`). The data stay outside Git, at `$BBI_ARTIFACTS/v1.0.0/gamma-<discount>`, with checksums. The batch records give every detail:
 
-- γ = 0.9: [`docs/results/gamma-090.md`](results/gamma-090.md) (BBI-27)
-- γ = 0.85: [`docs/results/gamma-085.md`](results/gamma-085.md) (BBI-28)
+- γ = 0.9: [`docs/results/gamma-090.md`](results/gamma-090.md)
+- γ = 0.85: [`docs/results/gamma-085.md`](results/gamma-085.md)
 
 | Variant | γ = 0.9 batch | γ = 0.85 batch |
 |---|---|---|
@@ -111,7 +111,7 @@ No variant differs from the harness by more than 0.15 in F or 0.06 in A. The lar
 - **Figure 2 left** of the paper has Q-learning, Perfect, BBI and other selective planners (§3.4 to §3.6). Our figure has only Q-learning, Perfect and BBI, selected by [ADR 1](adr/0001-v1-scope.md). The other planners are not implemented. It supports claims 2 and 3 for BBI only.
 - **Appendix C** (Figure 7) has the γ = 0.85 control. Our γ = 0.85 figures are linked [below](#results-γ--085).
 
-The [review](review.md#claims-in-the-cards) read the paper's figures as: BBI above Q-learning during learning and equal at the end, Expect and Sample failing. Our curves have this shape, and Perfect rises first. This report adds no pixel-level comparison with the paper.
+The [review](review.md#claims-checked) read the paper's figures as: BBI above Q-learning during learning and equal at the end, Expect and Sample failing. Our curves have this shape, and Perfect rises first. This report adds no pixel-level comparison with the paper.
 
 ### Claim verdicts
 
@@ -191,7 +191,7 @@ None. Protocol 1.0.0 is unchanged since its freeze (`f2d4008`). There was no cor
 - **The boundaries are our judgment.** The paper gives no number for "fail" or "faster". The protocol fixed ½ of Q-learning, 0.35 and 0.15 before the data existed, from the harness and the reasons in the [protocol](experiments.md#reason-for-each-boundary). Other boundaries could give other verdicts. The closest margins here: −0.172 against 0 (claim 1, Sample h = 2 area), −0.003 against −0.15 (claim 2), 0.692 against 0.35 (claim 3).
 - **Parameters were not tuned for this code.** They come from the paper and the authors. One of them (Q-learning α) follows the authors against the paper.
 - **Partial figures.** Only three curves of Figure 2 left. The rest of Figure 2, Go-Right-10, learned models, the other uncertainty measures (1SPV, 1SPR, MCTV, MCTR) and Acrobot are out of scope. This report makes no claim about them.
-- **One run, one host.** Each discount ran once, on an Apple M4 Pro with Python 3.13.7. Independent verification from a clean checkout is a separate step of the release (BBI-32).
+- **One run, one host.** Each discount ran once, on an Apple M4 Pro with Python 3.13.7. Independent verification from a clean checkout is a separate step of the v1.0.0 release.
 - **The γ = 0.85 control is weak.** Every agent passes, so it cannot rank them. Three first-episode right actions are unexplained.
 - **Results known before the freeze.** The protocol lists them ([Known before version 1.0.0](experiments.md#known-before-version-100)), and that list is incomplete.
 
@@ -216,7 +216,7 @@ Two runs of this command, with the batches in different orders, gave byte-identi
 
 - Every value in the tables was taken from `summary.json` and `metrics.csv` of the run above, or from `trials.csv` for the left-action shares at γ = 0.9.
 - An independent script recomputed F, A and L from the raw `records.jsonl` of the 700 trials. It agrees with `metrics.csv` (28 rows), `trials.csv` (700 trials) and every plotted point of `curves.csv` (14 curves × 501 windows) to 10⁻⁹, and gives the same claim contrasts and γ = 0.85 counts.
-- The γ = 0.85 counts also agree with `left-actions-and-returns.json` of the [BBI-28 record](results/gamma-085.md).
+- The γ = 0.85 counts also agree with `left-actions-and-returns.json` of the [γ = 0.85 run record](results/gamma-085.md).
 
 ## Where each number comes from
 
@@ -228,4 +228,4 @@ Two runs of this command, with the batches in different orders, gave byte-identi
 | Claim 4 and the left counts | The 7 γ = 0.85 batches | `summary.json` → `claims.claim_4`, `right_actions.csv` |
 | Left shares at γ = 0.9 | The 7 γ = 0.9 batches | `trials.csv` → `final_left_actions` |
 | Curves and figures | The 14 batches above | `curves.csv`, `figure*_gamma*.png` |
-| Harness values | None: [comparison harness](review.md#comparison-harness) | [Protocol](experiments.md#reference-values-from-the-harness), [review](review.md#reference-values-for-bbi-6) |
+| Harness values | None: [comparison harness](review.md#comparison-harness) | [Protocol](experiments.md#reference-values-from-the-harness), [review](review.md#reference-values-for-the-report) |

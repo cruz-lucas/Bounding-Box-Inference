@@ -1,4 +1,4 @@
-# Matrix run, discount 0.85 (BBI-28)
+# Matrix run, discount 0.85
 
 Date: 2027-01-01. This is the γ = 0.85 half of a [matrix run](../experiments.md#matrix-runs) of protocol 1.0.0, with seeds 11 to 60 for each of the 7 variants. It records how the data were made and validated, and the greedy left-action counts and discounted returns derived from the records. It gives no claim verdict and draws no conclusion across discounts. The γ = 0.9 half is in [gamma-090.md](gamma-090.md).
 
@@ -114,7 +114,9 @@ Wall time from 00:26:24 to 02:05:00 UTC: **5916 s (1.64 h)**, with 10 workers. T
 
 A batch ends when the next one starts, or when the run ends. The resolution is 1 s. `durations.json` has the timestamps.
 
-## Locate the data (BBI-30)
+<a id="locate-the-data-bbi-30"></a>
+
+## Locate the data
 
 The data are outside Git, on the run host, beside the γ = 0.9 data. Set `BBI_ARTIFACTS` to the staging root there. All paths below are relative to `$BBI_ARTIFACTS/v1.0.0/gamma-0.85/`:
 

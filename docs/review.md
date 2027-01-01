@@ -6,7 +6,7 @@ Compared: this repository at `a77f669`, the paper (Talvitie et al., 2024, arXiv 
 
 - **Only the two BBI configurations run.** The other 7 of 9 stop with an error: `goright_perfect` when the model is created, the other six in the first update (F10).
 - **The BBI update differs from the paper in four places**: number of targets (F1), temperature (F2), lower value (F3) and action set (F4). With F1, F3 and F4 corrected, it gives the same numbers as the authors' code in 400 of 400 random updates without ties (F18).
-- **To match the authors with ties, F5 is also needed**, so BBI-3 and BBI-4 are not enough. When the actions of the real next state tie, the uncertainties match in 0 of 142 updates without F5 and in 142 of 142 with it (F18). Every state ties at the start of training.
+- **To match the authors with ties, F5 is also needed**, so correcting the horizon, the temperature and the bounds is not enough. When the actions of the real next state tie, the uncertainties match in 0 of 142 updates without F5 and in 142 of 142 with it (F18). Every state ties at the start of training.
 - **The BBI agent still learns Go-Right.** On 3 seeds and 250 episodes it is no slower than with the authors' rules (F20). The differences matter for fidelity, and the temperature matters for the other problems.
 - **What matches**: the environment (F17), the expectation model as the table sees it (F6) and the box model (F15).
 - **Keep the Q-learning step size of 0.05.** The 0.5 in Table 1 looks like an error in the paper (F19).
@@ -15,51 +15,51 @@ Compared: this repository at `a77f669`, the paper (Talvitie et al., 2024, arXiv 
 
 "Differs" compares the code with the paper. Each has an example below.
 
-| ID | Component | Paper | This repository | Authors | Verdict | Card |
+| ID | Component | Paper | This repository | Authors | Verdict | Addressed by |
 |---|---|---|---|---|---|---|
 | | **Update rule and weights** | | | | | |
-| F1 | Number of targets | 2.2: targets 1 to h, and target 1 is the real transition. h = 1 is Q-learning | `agent.py:155` and `agent.py:182`: the real target plus `max_horizon` simulated ones, so 5 means 6 targets and 1 is not Q-learning | `src/rl/QLearner.cpp:161`: h - 1 simulated steps. `src/planning.cpp:658-661`: h = 1 is Q-learning | differs | BBI-3 |
+| F1 | Number of targets | 2.2: targets 1 to h, and target 1 is the real transition. h = 1 is Q-learning | `agent.py:155` and `agent.py:182`: the real target plus `max_horizon` simulated ones, so 5 means 6 targets and 1 is not Q-learning | `src/rl/QLearner.cpp:161`: h - 1 simulated steps. `src/planning.cpp:658-661`: h = 1 is Q-learning | differs | Horizon and temperature |
 | | Target of one horizon | 2.2: discounted rewards plus γ^h max q | `agent.py:223-228` | `src/rl/QLearner.cpp:206-208` | matches | |
 | | Table update | 2.2: step α toward the weighted average | `agent.py:283-287` | `src/rl/QLearner.cpp:236-256` | matches | |
-| F2 | Weights | 2.3: softmin of the uncertainty with temperature τ, u₁ = 0 | `agent.py:282`: softmin without τ, so always 1. `train.py:137-147` does not pass `tau` | `src/rl/QLearner.cpp:322-332`: uses τ | differs | BBI-3 |
-| F9 | Equal weights (unselective) | 2.2, 3.3: plain average | `agent.py:265`: equal weights, but `agent.py:256` uses the reward as the next state | `src/rl/QLearner.cpp:88-130` | differs | BBI-2 |
+| F2 | Weights | 2.3: softmin of the uncertainty with temperature τ, u₁ = 0 | `agent.py:282`: softmin without τ, so always 1. `train.py:137-147` does not pass `tau` | `src/rl/QLearner.cpp:322-332`: uses τ | differs | Horizon and temperature |
+| F9 | Equal weights (unselective) | 2.2, 3.3: plain average | `agent.py:265`: equal weights, but `agent.py:256` uses the reward as the next state | `src/rl/QLearner.cpp:88-130` | differs | Runnable agents |
 | | **Hand-coded models** | | | | | |
-| F6 | Expectation model | 3.3.1: each light is 1/3 on entering, which the table reads as off | `expectation.py:140`: the environment's rule with status 5, so 0. The method with 1/3 (`expectation.py:78-95`) is never called | `src/rl/environments/GoRight.cpp:166-170`: 1/3 | differs, no effect | BBI-5 |
-| F7 | Sampling model | 3.3.2: each light is on with probability 1/3, independently | `sampling.py:89-116`: right distribution, but an old signature, so it fails | `src/rl/environments/GoRight.cpp:197-245` | differs | BBI-2, BBI-5 |
-| F8 | Perfect model | 3.3: knows the previous status | `perfect.py:36-45` fails in the constructor. Then `perfect.py:82` replaces the `prev_status` argument with `None` | `src/planning.cpp:655-656`: the environment itself, with the previous status in the state | differs | BBI-2 |
-| F13 | Models without the status indicator | Not in the paper | `train.py:151` counts 1 light for the shape `(11,2,2)`, so the predicted light pattern is wrong | No such agent | differs | new card |
+| F6 | Expectation model | 3.3.1: each light is 1/3 on entering, which the table reads as off | `expectation.py:140`: the environment's rule with status 5, so 0. The method with 1/3 (`expectation.py:78-95`) is never called | `src/rl/environments/GoRight.cpp:166-170`: 1/3 | differs, no effect | Hand-coded models |
+| F7 | Sampling model | 3.3.2: each light is on with probability 1/3, independently | `sampling.py:89-116`: right distribution, but an old signature, so it fails | `src/rl/environments/GoRight.cpp:197-245` | differs | Runnable agents, hand-coded models |
+| F8 | Perfect model | 3.3: knows the previous status | `perfect.py:36-45` fails in the constructor. Then `perfect.py:82` replaces the `prev_status` argument with `None` | `src/planning.cpp:655-656`: the environment itself, with the previous status in the state | differs | Runnable agents |
+| F13 | Models without the status indicator | Not in the paper | `train.py:151` counts 1 light for the shape `(11,2,2)`, so the predicted light pattern is wrong | No such agent | differs | Light count |
 | | **Bounding-box inference** | | | | | |
 | F15 | Box model | 3.7: exact bounds of each variable and the reward | `expectation.py:143-180`: tries every state and action of the box | `src/rl/environments/GoRight.cpp:247-381`: misses a real state in one box | matches | |
-| F16 | Status in the box | Not discussed | `expectation.py:151` passes the index (0, 1, 2) as an intensity. No prediction changes | `src/rl/environments/GoRight.cpp:275-278`: always the full range | matches | BBI-4 |
-| F3 | Lower value | 3.7: max over actions of the min over states | `agent.py:321-326`: min over states of the max over actions | `src/rl/QLearner.cpp:629-679`: as the paper | differs | BBI-4 |
+| F16 | Status in the box | Not discussed | `expectation.py:151` passes the index (0, 1, 2) as an intensity. No prediction changes | `src/rl/environments/GoRight.cpp:275-278`: always the full range | matches | Bounds |
+| F3 | Lower value | 3.7: max over actions of the min over states | `agent.py:321-326`: min over states of the max over actions | `src/rl/QLearner.cpp:629-679`: as the paper | differs | Bounds |
 | | Upper value | 3.7: max over actions and states | `agent.py:329` | `src/rl/QLearner.cpp:652` | matches | |
-| F4 | Greedy action set | 3.7: every action whose upper value reaches the lower value | `agent.py:327-332`: best actions of the lowest and the highest state only | `src/rl/QLearner.cpp:648-674`: as the paper | differs | BBI-4 |
-| F5 | First action set, on a tie | 3.7: one a(t+1) in the sequence, but the rule for the set gives every tied action | `agent.py:165-168`: one random tied action | `src/rl/QLearner.cpp:555-556`: every tied action | unclear, differs from the authors | new card |
+| F4 | Greedy action set | 3.7: every action whose upper value reaches the lower value | `agent.py:327-332`: best actions of the lowest and the highest state only | `src/rl/QLearner.cpp:648-674`: as the paper | differs | Bounds |
+| F5 | First action set, on a tie | 3.7: one a(t+1) in the sequence, but the rule for the set gives every tied action | `agent.py:165-168`: one random tied action | `src/rl/QLearner.cpp:555-556`: every tied action | unclear, differs from the authors | Initial ties |
 | | Point rollout for the targets | 3.7: expectation model | `agent.py:196-228` | `src/rl/QLearner.cpp:496` | matches | |
-| F26 | Second `q_bounding_box` | 3.7, as F3 and F4 | `bbi/utils/q_utils.py:9-38`: never imported. Same bounds as the agent, but its set has the best actions of every state (`q_utils` line in F3 and F4) | One version | differs | BBI-4 |
+| F26 | Second `q_bounding_box` | 3.7, as F3 and F4 | `bbi/utils/q_utils.py:9-38`: never imported. Same bounds as the agent, but its set has the best actions of every state (`q_utils` line in F3 and F4) | One version | differs | Bounds |
 | | **Environment (Appendix A)** | | | | | |
 | F17 | Position, status table, lights, rewards | A | `goright/env.py:24-34`, `295-396` | `src/rl/environments/GoRight.cpp:16-101` | matches | |
 | | Offsets | A: position ±0.25, status ±1.25, each light ±0.25, fixed until the reset | `goright/env.py:201-218` | `src/planning.cpp:587-601`: no offset on the lights | matches | |
 | | Start state | Position 0. The first statuses are not given | `goright/env.py:222-230`: both statuses uniform | `src/planning.cpp:597-598`: same | matches | |
-| F14 | Go-Right-10 | 3.5.1, A: 10 lights | `expectation.py:132`, `perfect.py:90`, `sampling.py:165`: the models keep two lights. The environment has it (`goright/__init__.py`) | `gor_num_ind` option | missing | BBI-7 |
+| F14 | Go-Right-10 | 3.5.1, A: 10 lights | `expectation.py:132`, `perfect.py:90`, `sampling.py:165`: the models keep two lights. The environment has it (`goright/__init__.py`) | `gor_num_ind` option | missing | Scope |
 | | **Setup (3.2, Appendix B)** | | | | | |
 | | Interaction | 3.2: 500 steps, uniform-random behavior, then 500 greedy steps, reset not seen as a transition | `train.py:51-57`, `train.py:160-176` | `src/planning.cpp:573-626` | matches | |
 | | Training length | Figures 1 and 2: 3·10⁵ steps | 600 episodes of 500 steps | `bin/generate_gor_cfgs.py:51`: 300,000 | matches | |
 | | Table over discrete states | 3.2, 3.3.1: below 0.5 is off | `agent.py:335-374` | `src/planning.cpp:435-454` | matches | |
 | | Ties between greedy actions | Not given | `agent.py:103`: random, exact equality | `src/rl/QLearner.cpp:76`: random, within 10⁻⁶ | unclear | |
-| F10 | All agents of Figure 1 | 3.3 | 7 of 9 configurations stop with an error | | differs | BBI-2 |
-| F11 | Training speed | Not discussed | `train.py:134` opens a window, which also limits it to 4 steps per second | | differs | BBI-2 |
-| F12 | Failed seeds | Not discussed | `train.py:109-113` logs the error and ends normally | | differs | BBI-2 |
-| F21 | Trials | 3.2: 50 | `n_seeds = 100` in all 9 files | `README.md`: 50, seeds 11 to 60 | differs | BBI-6 |
-| F22 | Parameter sweep | B: grid over α and τ, 10 trials, selection rule | None | `bin/generate_gor_cfgs.py`, `bin/best_gor_params.py` | missing | new card |
-| F24 | Smoothed curves with standard error | Figures 1 and 2 | None | `bin/gor_plots.py` | missing | BBI-6 |
+| F10 | All agents of Figure 1 | 3.3 | 7 of 9 configurations stop with an error | | differs | Runnable agents |
+| F11 | Training speed | Not discussed | `train.py:134` opens a window, which also limits it to 4 steps per second | | differs | Runnable agents |
+| F12 | Failed seeds | Not discussed | `train.py:109-113` logs the error and ends normally | | differs | Runnable agents |
+| F21 | Trials | 3.2: 50 | `n_seeds = 100` in all 9 files | `README.md`: 50, seeds 11 to 60 | differs | Results report |
+| F22 | Parameter sweep | B: grid over α and τ, 10 trials, selection rule | None | `bin/generate_gor_cfgs.py`, `bin/best_gor_params.py` | missing | Deferred ([ADR 1](adr/0001-v1-scope.md)) |
+| F24 | Smoothed curves with standard error | Figures 1 and 2 | None | `bin/gor_plots.py` | missing | Results report |
 | | **Selected parameters (Appendix H, Table 1)** | | | | | |
-| | Perfect, Expect, Sample, BBI | α 0.1; 0.1 and 0.2; 0.2 and 0.2; 0.1 with τ 1 | Same values in `configs/`. `max_horizon` means one target more (F1) | `bin/gor.params:60-64`, `69`: same | matches | BBI-3 |
-| F19 | Q-learning step size | Table 1: 0.5 | `goright_qlearning.gin:3`: 0.05 | `bin/gor.params:59`: 0.05 | differs, the code is right | BBI-6 |
-| | Discount 0.85 | C, Table 7: α 0.2 for all, τ 10 for BBI | No configuration | `bin/gor.params:1-11`: same as the paper | missing | BBI-6 |
+| | Perfect, Expect, Sample, BBI | α 0.1; 0.1 and 0.2; 0.2 and 0.2; 0.1 with τ 1 | Same values in `configs/`. `max_horizon` means one target more (F1) | `bin/gor.params:60-64`, `69`: same | matches | Horizon and temperature |
+| F19 | Q-learning step size | Table 1: 0.5 | `goright_qlearning.gin:3`: 0.05 | `bin/gor.params:59`: 0.05 | differs, the code is right | Results report |
+| | Discount 0.85 | C, Table 7: α 0.2 for all, τ 10 for BBI | No configuration | `bin/gor.params:1-11`: same as the paper | missing | Results report |
 | | **Scope** | | | | | |
-| F23 | 1SPV, 1SPR, MCTV, MCTR, learned models, Acrobot | 3.4 to 3.6, 4, 5 | None | `src/rl/QLearner.cpp`, `src/rl/models/`, `src/rl/environments/Acrobot.cpp` | missing | BBI-7 |
-| F25 | README | | Names learned models, `requirements.txt`, `bbi/config/` and Docker. None of them exists | | differs | BBI-7 |
+| F23 | 1SPV, 1SPR, MCTV, MCTR, learned models, Acrobot | 3.4 to 3.6, 4, 5 | None | `src/rl/QLearner.cpp`, `src/rl/models/`, `src/rl/environments/Acrobot.cpp` | missing | Scope |
+| F25 | README | | Names learned models, `requirements.txt`, `bbi/config/` and Docker. None of them exists | | differs | Scope |
 
 `agent.py`, `expectation.py`, `perfect.py`, `sampling.py` and `train.py` are under `src/`.
 
@@ -86,31 +86,35 @@ Compared: this repository at `a77f669`, the paper (Talvitie et al., 2024, arXiv 
 4. **Bounds of the box model.** Section 3.7 says they are exact. When the box has positions 9 and 10, the authors raise the upper light on arrival but not the lower one (`src/rl/environments/GoRight.cpp:322-326`), so one reachable box misses a real state (F15). This repository is exact there.
 5. **Bound of the target.** The formula in 3.7 discounts the last value by γ^(t+i). The authors (`src/rl/QLearner.cpp:615-617`) and this repository (`agent.py:226-232`) use γ^i, which agrees with 2.2. The paper's exponent looks like a typing error.
 
-## Claims in the cards
+<a id="claims-in-the-cards"></a>
 
-| Card | Claim | Result |
+## Claims checked
+
+The task descriptions made these claims before the review. They are grouped by topic.
+
+| Topic | Claim | Result |
 |---|---|---|
-| BBI-2 | 7 of 9 configurations fail, with the errors listed | Confirmed, all 7 (F10) |
-| BBI-2 | The unselective branch uses the reward as the state | Confirmed (F9) |
-| BBI-2 | `train.py` never passes a previous status, and the perfect model needs one | Confirmed (`train.py:54`, `agent.py:241-243`). Also, the model drops the argument (F8). The value is known: the status in `obs` is the previous status of `next_obs` |
-| BBI-2 | Training draws a window | Confirmed. It also limits training to 4 steps per second, about 42 hours per seed (F11) |
-| BBI-2 | A run where every seed fails ends normally | Confirmed (F12) |
-| BBI-2 | Not on the card | After the signature is corrected, the sampling model stops with the same `TypeError` as the expectation model (F7). `pytest` is not in `pyproject.toml` |
-| BBI-3 | One target too many, and h = 1 still plans | Confirmed (F1) |
-| BBI-3 | `tau` has no effect | Confirmed (F2) |
-| BBI-3 | The BBI result is not affected | True for Table 1 only. BBI needs τ 10 for γ = 0.85 (Table 7, part of BBI-6) and 0.1 for Go-Right-10 (Table 4) |
-| BBI-4 | The lower value is min-max and not max-min, so equal or higher | Confirmed (F3). The authors' code follows the paper |
-| BBI-4 | The action set is too small | Confirmed (F4). The authors' code follows the paper |
-| BBI-4 | `q_utils.py` is a second version, unused | Confirmed (F26) |
-| BBI-4 | Status indexes are used as intensities | True, but it never changes a prediction: 0 of 1782 boxes (F16). Not a defect today |
-| BBI-5 | The method with 1/3 is never called | Confirmed. The result does not differ: 210 of 210 predictions have the same table entry and reward (F6) |
-| BBI-5 | The sampling method has an old signature | Confirmed. Its distribution is right once adapted (F7) |
-| BBI-5 | The perfect model needs a status that the observation lacks | Confirmed (F8). See the BBI-2 row for where to get it |
-| BBI-5 | Acceptance: the box contains every next state | Already true for all 279 reachable boxes tested (F15) |
-| BBI-6 | Q-learning uses 0.05 and the table says 0.5 | Confirmed in both PDFs, but the table is wrong. Keep 0.05 (F19) |
-| BBI-6 | BBI above Q-learning, Expect and Sample failing | Confirmed for the figures. BBI is above during learning and equal within the error at the end, so compare whole curves (see "Reference values") |
-| BBI-6 | With γ = 0.85 the agents go left | Confirmed: Appendix C, and 0 return in the authors' code for Q-learning, Perfect, Expect (h = 5) and BBI, 10 seeds each |
-| BBI-7 | README and missing parts | Confirmed (F14, F23, F25) |
+| Runnable agents | 7 of 9 configurations fail, with the errors listed | Confirmed, all 7 (F10) |
+| Runnable agents | The unselective branch uses the reward as the state | Confirmed (F9) |
+| Runnable agents | `train.py` never passes a previous status, and the perfect model needs one | Confirmed (`train.py:54`, `agent.py:241-243`). Also, the model drops the argument (F8). The value is known: the status in `obs` is the previous status of `next_obs` |
+| Runnable agents | Training draws a window | Confirmed. It also limits training to 4 steps per second, about 42 hours per seed (F11) |
+| Runnable agents | A run where every seed fails ends normally | Confirmed (F12) |
+| Runnable agents | Not in the claims | After the signature is corrected, the sampling model stops with the same `TypeError` as the expectation model (F7). `pytest` is not in `pyproject.toml` |
+| Horizon and temperature | One target too many, and h = 1 still plans | Confirmed (F1) |
+| Horizon and temperature | `tau` has no effect | Confirmed (F2) |
+| Horizon and temperature | The BBI result is not affected | True for Table 1 only. BBI needs τ 10 for γ = 0.85 (Table 7, part of the results report) and 0.1 for Go-Right-10 (Table 4) |
+| Bounds | The lower value is min-max and not max-min, so equal or higher | Confirmed (F3). The authors' code follows the paper |
+| Bounds | The action set is too small | Confirmed (F4). The authors' code follows the paper |
+| Bounds | `q_utils.py` is a second version, unused | Confirmed (F26) |
+| Bounds | Status indexes are used as intensities | True, but it never changes a prediction: 0 of 1782 boxes (F16). Not a defect today |
+| Hand-coded models | The method with 1/3 is never called | Confirmed. The result does not differ: 210 of 210 predictions have the same table entry and reward (F6) |
+| Hand-coded models | The sampling method has an old signature | Confirmed. Its distribution is right once adapted (F7) |
+| Hand-coded models | The perfect model needs a status that the observation lacks | Confirmed (F8). See the runnable-agents rows for where to get it |
+| Hand-coded models | Acceptance: the box contains every next state | Already true for all 279 reachable boxes tested (F15) |
+| Results report | Q-learning uses 0.05 and the table says 0.5 | Confirmed in both PDFs, but the table is wrong. Keep 0.05 (F19) |
+| Results report | BBI above Q-learning, Expect and Sample failing | Confirmed for the figures. BBI is above during learning and equal within the error at the end, so compare whole curves (see "Reference values") |
+| Results report | With γ = 0.85 the agents go left | Confirmed: Appendix C, and 0 return in the authors' code for Q-learning, Perfect, Expect (h = 5) and BBI, 10 seeds each |
+| Scope | README and missing parts | Confirmed (F14, F23, F25) |
 
 ## Examples
 
@@ -392,7 +396,9 @@ The harness is [`review_examples/authors.cpp`](review_examples/authors.cpp), bui
 - **What it gave.** The final-100 values below, the areas in the [protocol](experiments.md#reference-values-from-the-harness), F19 and the γ = 0.85 check. The protocol took its baseline ranges and boundaries from these values before any trial of this repository ran.
 - **How the report uses it.** The [results](results.md) show harness values in their own columns, next to our trials, and never mix them into our statistics.
 
-## Reference values for BBI-6
+<a id="reference-values-for-bbi-6"></a>
+
+## Reference values for the report
 
 Mean discounted return of the last 100 episodes in the authors' code, for seeds 11 to 60, with the parameters of `bin/gor.params`. They agree with the end of the curves in Figures 1 and 2.
 
@@ -415,5 +421,5 @@ for s in $(seq 11 60); do echo "train ITR 0.1 1 5 0.9 $s"; done | "$AUTHORS_BIN"
 - **The authors' result files.** They are not published, so the figures were compared by eye.
 - **Why the other eleven table entries differ**, and which values made the figures. Only the Q-learning entry was tested.
 - **Learning of Q-learning, Perfect, Expect and Sample in this repository.** They stop with an error (F10).
-- **A full run of BBI in this repository**: 300,000 steps and 50 seeds. That is BBI-6.
+- **A full run of BBI in this repository**: 300,000 steps and 50 seeds. The [results report](results.md) has it.
 - **Learned models and Acrobot in the authors' code.** They were not reviewed, because nothing here corresponds to them.
