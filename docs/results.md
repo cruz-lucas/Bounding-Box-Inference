@@ -163,7 +163,7 @@ All configurations: F = 0.000 ± 0.000 over 50 trials. A is 0 for four variants 
 
 **Right actions outside the final 100.** Three trials took 111 right actions (389 left of 500) in evaluation episode 1, after one training episode: `0.85/perfect/48`, `0.85/sampling_h5/21` and `0.85/bbi/17`. From episode 2 on they took only left actions. The rule counts the final 100 evaluations, so they pass. The harness had no right action in any of 600 evaluations, so this is unexpected. Its cause was not investigated. It does not bear on Appendix C, which is about what the agents learn, but a reading of "never go right" over every evaluation would count 347 of 350 trials. That reading is not the protocol's and does not change the verdict.
 
-The γ = 0.85 curves are flat at 0: [Figure 1 right, γ = 0.85](results/v1.0.0/figure1_right_gamma0.85.png) and [Figure 2 left, γ = 0.85](results/v1.0.0/figure2_left_gamma0.85.png).
+The γ = 0.85 curves are flat at 0 from step 50,500. At step 50,000 the first window still holds evaluation episode 1, so Perfect, Sample (h = 5) and BBI are between −0.0004 and −0.0002 there: [Figure 1 right, γ = 0.85](results/v1.0.0/figure1_right_gamma0.85.png) and [Figure 2 left, γ = 0.85](results/v1.0.0/figure2_left_gamma0.85.png).
 
 This control does not separate the agents: Q-learning also goes left. It shows that BBI, with τ = 10, does not overestimate the value of going right at this discount, as Appendix C says.
 
@@ -191,7 +191,7 @@ None. Protocol 1.0.0 is unchanged since its freeze (`f2d4008`). There was no cor
 - **The boundaries are our judgment.** The paper gives no number for "fail" or "faster". The protocol fixed ½ of Q-learning, 0.35 and 0.15 before the data existed, from the harness and the reasons in the [protocol](experiments.md#reason-for-each-boundary). Other boundaries could give other verdicts. The closest margins here: −0.172 against 0 (claim 1, Sample h = 2 area), −0.003 against −0.15 (claim 2), 0.692 against 0.35 (claim 3).
 - **Parameters were not tuned for this code.** They come from the paper and the authors. One of them (Q-learning α) follows the authors against the paper.
 - **Partial figures.** Only three curves of Figure 2 left. The rest of Figure 2, Go-Right-10, learned models, the other uncertainty measures (1SPV, 1SPR, MCTV, MCTR) and Acrobot are out of scope. This report makes no claim about them.
-- **One run, one host.** Each discount ran once, on an Apple M4 Pro with Python 3.13.7. Independent verification from a clean checkout is a separate step of the v1.0.0 release.
+- **One run, one host.** Each discount ran once, on an Apple M4 Pro with Python 3.13.7. The [release verification](results/release-verification.md) regenerated the evidence from a clean checkout, on the same host.
 - **The γ = 0.85 control is weak.** Every agent passes, so it cannot rank them. Three first-episode right actions are unexplained.
 - **Results known before the freeze.** The protocol lists them ([Known before version 1.0.0](experiments.md#known-before-version-100)), and that list is incomplete.
 

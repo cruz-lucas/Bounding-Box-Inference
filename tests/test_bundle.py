@@ -162,7 +162,8 @@ def test_build_refuses_local_changes(staged, tmp_path, monkeypatch):
         "author: someone@example.org",
         "api_key = abc",
         '"password": "x"',
-        "-----BEGIN RSA PRIVATE KEY-----",
+        # Split so that the detect-private-key hook does not flag this test.
+        "-----BEGIN RSA " + "PRIVATE KEY-----",
         "/Users/jane/data",
         "/home/jane/data",
         "C:\\Users\\jane",

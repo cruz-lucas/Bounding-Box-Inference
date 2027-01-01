@@ -10,7 +10,7 @@ Run every command from the repository root, after `uv sync --locked`.
 uv run --no-sync python src/reproduce.py example
 ```
 
-It trains BBI at discount 0.9 with seeds 11 and 12, for 5 episodes of 50 steps, without a window. This takes a few seconds. It then validates the batch in [short-example mode](validation.md#short-example-mode), which checks among others that every metric is finite, and prints the summary and the batch directory:
+It trains BBI at discount 0.9 with seeds 11 and 12, for 5 episodes of 50 steps, without a window. This takes a few seconds, about half a minute on the first run after an install. It then validates the batch in [short-example mode](validation.md#short-example-mode), which checks among others that every metric is finite, and prints the summary and the batch directory:
 
 ```text
 Validation: VALID, example mode, discounts 0.9, 1 variants
