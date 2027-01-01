@@ -25,11 +25,11 @@ Each command ran from the root of the new clone unless the row says otherwise.
 | 1 | Install | `uv venv --python 3.13` then `uv sync --locked` | Pass, 9 s |
 | 2 | Short example | `uv run --no-sync python src/reproduce.py example` | Pass, status 0. The five closing lines of the README, with the batch ID. 31 s on the first run, 4 s on the second |
 | 3 | Fixed-seed repeat | Example run twice. Comparison of the episode rows of `records.jsonl` without IDs and times | Pass. 10 of 10 episodes equal in all 16 fields, including every return, TD error and action count |
-| 4 | Dry run of the protocol | `src/reproduce.py full --discount all --variant all --dry-run` | Pass, status 0. 14 configurations, 700 distinct trials, 420,000 episodes, 210,000,000 training and evaluation steps. Nothing trained, no `logs/0.9` or `logs/0.85` |
+| 4 | Dry run of the protocol | `src/reproduce.py full --discount all --variant all --dry-run` | Pass, status 0. 14 configurations, 700 distinct trials, 420,000 episodes, 210,000,000 training steps and 210,000,000 evaluation steps. Nothing trained, no `logs/0.9` or `logs/0.85` |
 | 5 | Dry run of the reproduction guide | `src/reproduce.py full --discount 0.9 --variant bbi --seeds 11-13 --dry-run` | Pass. Output as documented, with `Workers: 12` |
 | 6 | Tests | `uv run --no-sync pytest` | Pass: 342 passed, 1 warning (Pydantic deprecation, in a dependency), 3 min |
 | 7 | Ruff | `uv sync --locked --extra dev`, then `ruff check src tests docs` and `ruff check src` | Pass. Ruff comes with the `dev` extra of CONTRIBUTING, not with the README install |
-| 8 | Contribution flow | One-configuration test, `pre-commit install`, `pre-commit run --all-files` | **Failed, then passed.** `detect-private-key` flagged a test string in `tests/test_bundle.py`. After the fix, all hooks pass |
+| 8 | Contribution flow | `uv run --no-sync pytest "tests/test_training.py::test_configuration_trains[goright_bbi]"`, `pre-commit install`, `pre-commit run --all-files` | **Failed, then passed.** `detect-private-key` flagged a test string in `tests/test_bundle.py`. After the fix, all hooks pass |
 | 9 | Committed outputs | `shasum -a 256 -c --ignore-missing analysis-outputs.sha256` in `docs/results/v1.0.0/` | Pass, 6 files |
 | 10 | Bundle checksums | `shasum -a 256 -c` on the archive, then `shasum -a 256 -c --quiet SHA256SUMS` in the unpacked directory | Pass. 75 listed files, 76 files with `SHA256SUMS`, 233,701,877 bytes. SHA-256 of `SHA256SUMS`: `75559c89…`, as in the bundle record |
 | 11 | Bundle verify | `src/bundle.py verify "$WORK/bbi-evidence-v1.0.0"` | Pass: `Bundle: OK, 75 files` |
@@ -61,5 +61,6 @@ None of these blocks a supported workflow.
 
 - **Same host.** The clone, the caches and the environment were new, but the host was the one that ran the trials. A check on another machine or OS was not done.
 - **The staged bundle predates the candidate.** Its `analysis.dirty` is `true`, and its `REPRODUCTION.md` is the guide before the README revision. As planned, the release rebuilds the bundle from a clean checkout of the release commit ([release verification](../reproduction.md#release-verification)).
+- **Ruff is not in the README install.** `uv sync --locked` installs pytest, through the default `dev` dependency group, but not Ruff, which is in the `dev` extra. The README gives no command for either. Its Contributing section points to CONTRIBUTING for the tests and lint checks. The release could point from the README install to the [CONTRIBUTING install](../../CONTRIBUTING.md#set-up) and its checks.
 - **Release metadata.** `pyproject.toml` has version `0.1.0`, and `CITATION.cff` has no `version` or `date-released`. The release should set them.
 - **`LICENSE` copyright.** The MIT license names "Preferred Networks, Inc." as the 2020 copyright holder, and the bundle carries it as `LICENSE-CODE`. The owner should confirm the holder before release.
