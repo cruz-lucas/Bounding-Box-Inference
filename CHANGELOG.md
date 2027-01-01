@@ -48,6 +48,7 @@ The values in `configs/` did not change. The same file can therefore give a diff
 - The frozen [reproduction protocol](docs/experiments.md), version 1.0.0, and its matrix of 700 trials (BBI-20, #19).
 - [Reproduction commands](docs/reproduction.md), `src/reproduce.py`: a short validated example, and a full command that runs a selection of the matrix with a dry run, a worker limit, an output directory and resume (BBI-24).
 - An offline [analysis](docs/analysis.md), `src/analyze.py`: learning curves for Figure 1 right, Figure 2 left (Q-learning, Perfect and BBI only) and the γ = 0.85 control, final-100 and area metrics with intervals, and the outcomes of the decision rules, from validated trials only (BBI-26). Matplotlib is now a direct dependency, pinned to 3.10.1, the version already in `uv.lock`.
+- An [evidence bundle](docs/reproduction.md#evidence-bundle), `src/bundle.py`: the data of both discounts, identities, protocol, analysis outputs and a SHA-256 inventory that rejects a modified, missing or unlisted file, under CC BY 4.0 (BBI-30, [ADR 6](docs/adr/0006-package-the-evidence-bundle.md)).
 - A [worked example](docs/algorithm.md) of bounding-box inference (BBI-29, #17), a contributor guide (BBI-12, #7), CI with tests and Ruff (BBI-11, #6, and BBI-13, #14) and a ruleset for `main` (BBI-19, #21).
 
 ### Comparisons with older runs
