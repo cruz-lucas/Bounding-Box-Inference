@@ -62,7 +62,7 @@ uv sync --locked
 
 ## Short example
 
-Train BBI at γ = 0.9 with seeds 11 and 12, for 5 episodes of 50 steps, and validate the batch. It takes a few seconds and opens no window:
+Train BBI at γ = 0.9 with seeds 11 and 12, for 5 episodes of 50 steps, and validate the batch. It takes a few seconds, about half a minute on the first run after an install, and opens no window:
 
 ```bash
 uv run --no-sync python src/reproduce.py example
