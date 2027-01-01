@@ -87,4 +87,4 @@ An interval has `n`, `mean`, `sd`, `se`, `t`, `lower` and `upper`. With fewer th
 
 ### What the outcomes are
 
-The outcomes apply the [decision rules](experiments.md#decision-rules) of version 1.0.0 to the given batches, without any choice. They are the outcomes of the [matrix run that decides](experiments.md#the-matrix-run-that-decides) only when the batches are that run. The analysis cannot know this, and it does not interpret the results. That is the task of the report (BBI-6).
+The outcomes apply the [decision rules](experiments.md#decision-rules) of version 1.0.0 to the given batches, without any choice. They are the outcomes of the [matrix run that decides](experiments.md#the-matrix-run-that-decides) only when the batches are that run. The analysis cannot know this, and it does not interpret the results. That is the task of the [results report](results.md).

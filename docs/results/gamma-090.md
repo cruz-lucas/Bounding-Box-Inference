@@ -1,4 +1,4 @@
-# Matrix run, discount 0.9 (BBI-27)
+# Matrix run, discount 0.9
 
 Date: 2026-12-31. This is the γ = 0.9 half of a [matrix run](../experiments.md#matrix-runs) of protocol 1.0.0, with seeds 11 to 60 for each of the 7 variants. It records only how the data were made and validated. It reports no learning result and draws no conclusion across discounts.
 
@@ -89,7 +89,9 @@ A batch ends when the next one starts, or when the run ends. The resolution is 1
 - The console log has no warnings or errors.
 - Unexpected outcomes: none in the run itself. The learning results were not analyzed here.
 
-## Locate the data (BBI-30)
+<a id="locate-the-data-bbi-30"></a>
+
+## Locate the data
 
 The data are outside Git, on the run host. Set `BBI_ARTIFACTS` to the staging root there. All paths below are relative to `$BBI_ARTIFACTS/v1.0.0/gamma-0.9/`:
 

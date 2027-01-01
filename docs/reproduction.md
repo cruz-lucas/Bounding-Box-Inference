@@ -1,6 +1,6 @@
 # Reproduction commands
 
-`src/reproduce.py` has two commands. `example` makes a short run of the real pipeline. `full` runs the trials of the [protocol](experiments.md) that you select. Both use the same training loop as `src/main.py`, the same [validator](validation.md) and the same [recovery](recovery.md). The Gin files in `configs/` and `src/main.py` stay as quick experiments: see the [README](../README.md#full-experiment).
+`src/reproduce.py` has two commands. `example` makes a short run of the real pipeline. `full` runs the trials of the [protocol](experiments.md) that you select. Both use the same training loop as `src/main.py`, the same [validator](validation.md) and the same [recovery](recovery.md). The Gin files in `configs/` and `src/main.py` stay as quick experiments: see the [README](../README.md#quick-experiments-with-gin).
 
 Run every command from the repository root, after `uv sync --locked`.
 
@@ -182,7 +182,7 @@ On a modified, missing or unlisted file it prints `modified: <path>`, `missing: 
 
 ### Regenerate offline
 
-This reruns the validation (BBI-22) and the analysis (BBI-26) on the bundled batches. It trains nothing and needs no network after the first `uv sync`. It takes less than a minute.
+This reruns the validation and the analysis on the bundled batches. It trains nothing and needs no network after the first `uv sync`. It takes less than a minute.
 
 1. Clone the repository and check out `analysis.revision` of `identity.json`. Install the locked packages: `uv sync --locked`.
 2. From the repository root, with `B="$WORK/bbi-evidence-v1.0.0"` and `R` the `training.source.revision`:
@@ -205,7 +205,7 @@ The data and the analysis outputs (`data/`, `configs/`, `analysis/`, `identity.j
 
 ### Build the bundle
 
-The build reads the staging directory of a matrix run, `$BBI_ARTIFACTS/<version>/gamma-0.9/` and `gamma-0.85/`, as the [run records](results/gamma-090.md#locate-the-data-bbi-30) describe. Run it from a clean checkout at the analysis revision, after `uv sync --locked`:
+The build reads the staging directory of a matrix run, `$BBI_ARTIFACTS/<version>/gamma-0.9/` and `gamma-0.85/`, as the [run records](results/gamma-090.md#locate-the-data) describe. Run it from a clean checkout at the analysis revision, after `uv sync --locked`:
 
 ```bash
 uv run --no-sync python src/bundle.py build "$BBI_ARTIFACTS/v1.0.0" --out "$BBI_ARTIFACTS/v1.0.0/bundle"
@@ -228,7 +228,7 @@ The same files give the same archive: the entries are sorted and carry no times,
 
 ### Release verification
 
-Before a release publishes the bundle (BBI-33), rebuild it from a clean checkout of the release commit and check it:
+Before a release publishes the bundle, rebuild it from a clean checkout of the release commit and check it:
 
 1. `src/bundle.py verify` accepts it, and `analysis.dirty` is `false` in `identity.json`.
 2. The lines of its `SHA256SUMS` are those of the [staged bundle](results/evidence-bundle.md) except `identity.json` and the files that come from the analysis revision (`REPRODUCTION.md`, `protocol/analysis.md`, `CITATION.cff`, `LICENSE-CODE`), if they changed.

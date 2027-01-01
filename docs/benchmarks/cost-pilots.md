@@ -1,4 +1,4 @@
-# Cost pilots of the matrix (BBI-25)
+# Cost pilots of the matrix
 
 Date: 2026-12-31. These are the [cost pilots](../experiments.md#cost-pilots) of protocol 1.0.0: one full-length seed of each of the 14 configurations, and a small concurrent sample. They measure time, memory and disk use only. They are not trials, they never enter the analysis, and they support no conclusion about learning.
 

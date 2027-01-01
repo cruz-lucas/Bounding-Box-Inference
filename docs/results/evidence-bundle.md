@@ -1,6 +1,6 @@
-# Evidence bundle of protocol 1.0.0 (BBI-30)
+# Evidence bundle of protocol 1.0.0
 
-Date: 2027-01-01. This records the staged [evidence bundle](../reproduction.md#evidence-bundle) of the matrix run of protocol 1.0.0, γ = 0.9 ([BBI-27](gamma-090.md)) and γ = 0.85 ([BBI-28](gamma-085.md)), and its checks. It is staged outside Git and not published: BBI-33 owns the release.
+Date: 2027-01-01. This records the staged [evidence bundle](../reproduction.md#evidence-bundle) of the matrix run of protocol 1.0.0, γ = 0.9 ([run record](gamma-090.md)) and γ = 0.85 ([run record](gamma-085.md)), and its checks. It is staged outside Git and not published: the v1.0.0 release will publish it.
 
 ## Identity
 
@@ -35,6 +35,5 @@ No step trained an agent. The analysis took about 12 s, the whole build about a 
 
 ## Handoff to release verification
 
-- **BBI-33** publishes the bundle. It rebuilds the bundle from a clean checkout of the release commit and runs the [release verification](../reproduction.md#release-verification). With the same staged data, the lines of `SHA256SUMS` for `data/`, `configs/`, `analysis/`, `environment/` and `protocol/` other than `analysis.md` must equal those of this bundle. `identity.json`, and so the archive digest, will differ by the analysis revision.
-- **BBI-34** can link the [evidence bundle](../reproduction.md#evidence-bundle), [bundle layout](../reproduction.md#bundle-layout), [verify the bundle](../reproduction.md#verify-the-bundle) and [regenerate offline](../reproduction.md#regenerate-offline) sections, and this record for the staged bundle.
-- **BBI-6** uses the same 14 batch IDs.
+- **The v1.0.0 release** publishes the bundle. It rebuilds the bundle from a clean checkout of the release commit and runs the [release verification](../reproduction.md#release-verification). With the same staged data, the lines of `SHA256SUMS` for `data/`, `configs/`, `analysis/`, `environment/` and `protocol/` other than `analysis.md` must equal those of this bundle. `identity.json`, and so the archive digest, will differ by the analysis revision.
+- The [results report](../results.md) uses the same 14 batch IDs.

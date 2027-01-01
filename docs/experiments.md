@@ -51,12 +51,12 @@ Keep these four sources apart in every table and figure:
 |---|---|---|
 | Paper | Figures and tables. We compare its curves by eye | Raw data. The authors did not publish their result files |
 | Authors' code | C++ program and parameter files at `6cdce26` | A program that we ran in full |
-| Comparison harness | [`authors.cpp`](review_examples/authors.cpp) from BBI-1. We ran the authors' agent, model and environment classes in our own version of their main loop | Published data, or a run of the authors' program |
+| Comparison harness | [`authors.cpp`](review_examples/authors.cpp) from the [review](review.md). We ran the authors' agent, model and environment classes in our own version of their main loop | Published data, or a run of the authors' program |
 | Our trials | The 700 trials of this protocol | |
 
 ### Reference values from the harness
 
-γ = 0.9, 50 trials, mean ± standard error. The [review](review.md#reference-values-for-bbi-6) already had the final-100 values. The areas were computed for this protocol.
+γ = 0.9, 50 trials, mean ± standard error. The [review](review.md#reference-values-for-the-report) already had the final-100 values. The areas were computed for this protocol.
 
 | Variant | Final-100 mean | Area under the curve |
 |---|---|---|
@@ -238,7 +238,7 @@ A **matrix run** is one run of all 700 trials after the start of the freeze, on 
 
 - **Complete trial**: one of its attempts has an end record with the status `completed`, episodes 1 to 600 once each, 500 training and 500 evaluation steps in each (`train/steps` and `eval/steps`), and finite values. It stays in, however unusual its values are.
 - **Failed attempt**: any other attempt, for example after a crash or a power cut. Run the trial again with the same seed, code and settings, never with another seed. The program is deterministic, so a new attempt cannot give a better value. The report lists every attempt.
-- **Missing trial**: a trial that failed twice at the same point, while a search found no cause. The report says how the cause was searched. Once a cause is known, the trial is not missing, and the rules for [errors](#errors-and-corrections) apply. The manifest of a batch cannot declare a missing trial, so BBI-22 must define the record that does. The validator (BBI-22) and the analysis (BBI-26) reject missing trials without this record.
+- **Missing trial**: a trial that failed twice at the same point, while a search found no cause. The report says how the cause was searched. Once a cause is known, the trial is not missing, and the rules for [errors](#errors-and-corrections) apply. The manifest of a batch cannot declare a missing trial, so the [validation rules](validation.md#missing-trials) define the record that does. The validator and the analysis reject missing trials without this record.
 
 ### Errors and corrections
 
