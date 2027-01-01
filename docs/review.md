@@ -383,6 +383,15 @@ ls: Dockerfile: No such file or directory
 ls: requirements.txt: No such file or directory
 ```
 
+## Comparison harness
+
+The harness is [`review_examples/authors.cpp`](review_examples/authors.cpp), built as in [Examples](#examples). It is neither the paper nor our measurements:
+
+- **What it is.** The authors' own classes at `6cdce26` (agent, tabular Q-function, Go-Right and its hand-coded models) driven by our rewrite of their Go-Right loop, `src/planning.cpp:573-747`, without the light offsets and without learned models.
+- **What it is not.** It is not the authors' complete program, which needs libtorch and cxxopts, and its random numbers differ from the authors' runs. It is not published data: the paper gives figures only.
+- **What it gave.** The final-100 values below, the areas in the [protocol](experiments.md#reference-values-from-the-harness), F19 and the γ = 0.85 check. The protocol took its baseline ranges and boundaries from these values before any trial of this repository ran.
+- **How the report uses it.** The [results](results.md) show harness values in their own columns, next to our trials, and never mix them into our statistics.
+
 ## Reference values for BBI-6
 
 Mean discounted return of the last 100 episodes in the authors' code, for seeds 11 to 60, with the parameters of `bin/gor.params`. They agree with the end of the curves in Figures 1 and 2.
